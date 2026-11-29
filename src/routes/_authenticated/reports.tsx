@@ -24,7 +24,7 @@ function ReportsPage() {
   const today = todayISO();
 
   const rows = useMemo(() => {
-    const mine = me?.isAdmin ? youth : youth.filter((y) => y.servant_id === me?.id);
+    const mine = me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id);
     return mine
       .map((y) => ({
         y,
@@ -48,7 +48,7 @@ function ReportsPage() {
         <div className="rounded-2xl bg-card p-4"><p className="text-xs text-muted-foreground">متوسط السنة</p><p className="text-3xl font-black text-accent tabular-nums">{avg(rows.map((r) => r.year))}%</p></div>
       </div>
 
-      {me?.isAdmin && (
+      {me?.hasFullAccess && (
         <div className="rounded-2xl bg-card p-4">
           <p className="mb-3 font-bold">مقارنة السنين الدراسية</p>
           <div className="h-56" dir="ltr">

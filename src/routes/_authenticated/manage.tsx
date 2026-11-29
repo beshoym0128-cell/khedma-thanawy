@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { servantsQuery, useMe, useYouth } from "@/lib/queries";
+import { ROLE_LABEL, servantsQuery, useMe, useYouth, type Role } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, type Grade } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/manage")({
@@ -22,14 +22,14 @@ const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 
 
 function ManagePage() {
   const { data: me } = useMe();
-  if (me && !me.isAdmin) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة بس.</p>;
+  if (me && !me.hasFullAccess) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة والمشرفين بس.</p>;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
       <Tabs defaultValue="youth">
         <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger></TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
-        <TabsContent value="servants"><ServantsAdmin /></TabsContent>
+        <TabsContent value="servants"><ServantsAdmin canEditRoles={!!me?.isAdmin} /></TabsContent>
       </Tabs>
     </div>
   );
@@ -141,18 +141,24 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
   );
 }
 
-function ServantsAdmin() {
+function ServantsAdmin({ canEditRoles }: { canEditRoles: boolean }) {
   const { data: servants = [] } = useQuery(servantsQuery);
+  const { data: me } = useMe();
+  const meId = me?.id;
   const qc = useQueryClient();
   async function setGrade(id: string, assigned_grade: string) {
     const { error } = await supabase.from("profiles").update({ assigned_grade }).eq("id", id);
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["servants"] });
   }
-  async function toggleAdmin(id: string, isAdmin: boolean) {
-    const { error } = isAdmin
-      ? await supabase.from("user_roles").delete().eq("user_id", id).eq("role", "admin")
-      : await supabase.from("user_roles").insert({ user_id: id, role: "admin" });
-    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["servants"] });
+  async function setRole(id: string, role: Role) {
+    const del = await supabase.from("user_roles").delete().eq("user_id", id).in("role", ["admin", "supervisor"]);
+    if (del.error) { toast.error(del.error.message); return; }
+    if (role !== "servant") {
+      const { error } = await supabase.from("user_roles").insert({ user_id: id, role });
+      if (error) { toast.error(error.message); return; }
+    }
+    toast.success(`أصبح ${ROLE_LABEL[role]}`);
+    qc.invalidateQueries({ queryKey: ["servants"] });
   }
   return (
     <div className="space-y-2 pt-2">
@@ -161,9 +167,17 @@ function ServantsAdmin() {
         <div key={s.id} className="rounded-2xl bg-card p-3">
           <div className="flex items-center justify-between">
             <div><p className="font-bold">{s.full_name || "—"}</p><p className="text-xs text-muted-foreground" dir="ltr">{s.email}</p></div>
-            <Button size="sm" variant={s.isAdmin ? "hero" : "outline"} onClick={() => toggleAdmin(s.id, s.isAdmin)}><ShieldCheck className="size-4" /> {s.isAdmin ? "أمين" : "خادم"}</Button>
+            {canEditRoles && s.id !== meId ? (
+              <select aria-label="الصلاحية" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={s.role} onChange={(e) => setRole(s.id, e.target.value as Role)}>
+                <option value="servant">خادم</option>
+                <option value="supervisor">مشرف عام</option>
+                <option value="admin">أمين الخدمة</option>
+              </select>
+            ) : (
+              <span className="flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary"><ShieldCheck className="size-3.5" /> {ROLE_LABEL[s.role]}</span>
+            )}
           </div>
-          <select aria-label="سنة الخادم" className={`${selectCls} mt-2`} value={s.assigned_grade} onChange={(e) => setGrade(s.id, e.target.value)}>
+          <select aria-label="سنة الخادم" className={`${selectCls} mt-2`} disabled={!canEditRoles} value={s.assigned_grade} onChange={(e) => setGrade(s.id, e.target.value)}>
             <option value="all">كل السنين</option>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}
           </select>
         </div>

@@ -4,7 +4,7 @@ import { LogOut, QrCode, Settings2, UserX, UserCheck, Users } from "lucide-react
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SessionBanner } from "@/components/app/SessionBanner";
-import { sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
+import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, type Grade } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -19,7 +19,7 @@ function HomePage() {
   const { data: records = [] } = useQuery(sessionRecordsQuery(session?.id));
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const mine = me?.isAdmin ? youth : youth.filter((y) => y.servant_id === me?.id);
+  const mine = me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id);
   const present = mine.filter((y) => records.some((r) => r.youth_id === y.id && r.status === "present")).length;
 
   async function signOut() {
@@ -33,7 +33,7 @@ function HomePage() {
     <div className="space-y-5">
       <header className="flex items-start justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">{me?.isAdmin ? "أمين الخدمة" : "خادم فصل"}{me && me.assigned_grade !== "all" ? ` • ${GRADE_LABEL[me.assigned_grade as Grade]}` : ""}</p>
+          <p className="text-sm text-muted-foreground">{me ? (me.role === "servant" ? "خادم فصل" : ROLE_LABEL[me.role]) : ""}{me && me.assigned_grade !== "all" ? ` • ${GRADE_LABEL[me.assigned_grade as Grade]}` : ""}</p>
           <h1 className="text-2xl font-black">أهلاً {me?.full_name || "بيك"} ✨</h1>
         </div>
         <Button variant="ghost" size="icon" onClick={signOut} aria-label="خروج"><LogOut className="size-5" /></Button>
@@ -42,7 +42,7 @@ function HomePage() {
       <SessionBanner />
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat icon={Users} label={me?.isAdmin ? "كل الشباب" : "مجموعتي"} value={mine.length} tone="text-foreground" />
+        <Stat icon={Users} label={me?.hasFullAccess ? "كل الشباب" : "مجموعتي"} value={mine.length} tone="text-foreground" />
         <Stat icon={UserCheck} label="حاضر" value={session ? present : "—"} tone="text-success" />
         <Stat icon={UserX} label="غائب" value={session ? mine.length - present : "—"} tone="text-destructive" />
       </div>
@@ -51,13 +51,13 @@ function HomePage() {
         <Link to="/scan"><QrCode className="size-6" /> ابدأ مسح الحضور</Link>
       </Button>
 
-      {me?.isAdmin && (
+      {me?.hasFullAccess && (
         <Link to="/manage" className="flex items-center gap-3 rounded-2xl bg-card p-4">
           <span className="grid size-11 place-items-center rounded-xl bg-accent/15 text-accent"><Settings2 className="size-5" /></span>
           <div className="flex-1"><p className="font-bold">إدارة الخدمة</p><p className="text-sm text-muted-foreground">الشباب، الخدام، والاستيراد</p></div>
         </Link>
       )}
-      {!me?.isAdmin && mine.length === 0 && (
+      {!me?.hasFullAccess && mine.length === 0 && (
         <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">لسه مفيش شباب متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.</p>
       )}
     </div>

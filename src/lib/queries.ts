@@ -3,6 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { todayISO, yearStart, type Grade } from "./attendance";
 import { toast } from "sonner";
 
+export type Role = "admin" | "supervisor" | "servant";
+export const ROLE_LABEL: Record<Role, string> = { admin: "أمين الخدمة", supervisor: "مشرف عام", servant: "خادم" };
+export function topRole(roles: string[]): Role {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("supervisor")) return "supervisor";
+  return "servant";
+}
+
 export interface Me {
   id: string;
   email: string | null;
@@ -10,6 +18,9 @@ export interface Me {
   phone: string | null;
   assigned_grade: string;
   isAdmin: boolean;
+  /** admin or supervisor: sees all grades */
+  hasFullAccess: boolean;
+  role: Role;
 }
 
 export const meQuery = queryOptions({
@@ -28,6 +39,8 @@ export const meQuery = queryOptions({
       phone: p?.phone ?? null,
       assigned_grade: p?.assigned_grade ?? "all",
       isAdmin: !!roles?.some((r) => r.role === "admin"),
+      hasFullAccess: !!roles?.some((r) => r.role === "admin" || r.role === "supervisor"),
+      role: topRole((roles ?? []).map((r) => r.role)),
     };
   },
 });
@@ -152,7 +165,7 @@ export const servantsQuery = queryOptions({
     if (error) throw error;
     return (profiles ?? []).map((p) => ({
       ...p,
-      isAdmin: !!roles?.some((r) => r.user_id === p.id && r.role === "admin"),
+      role: topRole((roles ?? []).filter((r) => r.user_id === p.id).map((r) => r.role)),
     }));
   },
 });

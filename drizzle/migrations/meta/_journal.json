@@ -8,6 +8,13 @@
       "when": 1795957489624,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795958002861,
+      "tag": "0001_supervisor_role",
+      "breakpoints": true
     }
   ]
 }

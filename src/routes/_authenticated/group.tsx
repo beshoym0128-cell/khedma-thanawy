@@ -25,7 +25,7 @@ function GroupPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [grade, setGrade] = useState<Grade | "all">("all");
 
-  const mine = (me?.isAdmin ? youth : youth.filter((y) => y.servant_id === me?.id)).filter((y) => grade === "all" || y.grade === grade);
+  const mine = (me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id)).filter((y) => grade === "all" || y.grade === grade);
   const statusOf = (id: string) => (records.find((r) => r.youth_id === id)?.status ?? "absent") as "present" | "absent" | "excused";
   const counts = { all: mine.length, present: mine.filter((y) => statusOf(y.id) === "present").length, absent: 0 };
   counts.absent = counts.all - counts.present;
@@ -35,9 +35,9 @@ function GroupPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-black">{me?.isAdmin ? "كل الشباب" : "مجموعتي"}</h1>
+      <h1 className="text-2xl font-black">{me?.hasFullAccess ? "كل الشباب" : "مجموعتي"}</h1>
       <SessionBanner />
-      {me?.isAdmin && (
+      {me?.hasFullAccess && (
         <div className="flex gap-2 overflow-x-auto">
           {(["all", ...GRADES] as const).map((g) => (
             <button key={g} onClick={() => setGrade(g)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-sm", grade === g ? "bg-accent text-accent-foreground" : "bg-card text-muted-foreground")}>
@@ -66,7 +66,7 @@ function GroupPage() {
                   <span className="grid size-11 place-items-center rounded-full bg-secondary font-bold">{y.full_name.charAt(0)}</span>
                   <div className="flex-1">
                     <p className="font-bold">{y.full_name}</p>
-                    <p className="text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}{me?.isAdmin && y.servant ? ` • ${y.servant.full_name}` : ""}</p>
+                    <p className="text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}{me?.hasFullAccess && y.servant ? ` • ${y.servant.full_name}` : ""}</p>
                   </div>
                 </Link>
                 {st && <StatusChip status={st} />}

@@ -196,6 +196,7 @@ export type Database = {
         Args: { _code: string; _session_id: string }
         Returns: Json
       }
+      has_full_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -205,7 +206,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "servant"
+      app_role: "admin" | "servant" | "supervisor"
       attendance_status: "present" | "absent" | "excused"
       check_in_method: "qr" | "manual"
       grade_level: "1st" | "2nd" | "3rd"
@@ -336,7 +337,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "servant"],
+      app_role: ["admin", "servant", "supervisor"],
       attendance_status: ["present", "absent", "excused"],
       check_in_method: ["qr", "manual"],
       grade_level: ["1st", "2nd", "3rd"],

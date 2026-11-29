@@ -30,6 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Roles live in `user_roles` (checked via `has_role`); the first account to sign up becomes admin. Why: avoids privilege escalation from editable profile fields.
+- Roles live in `user_roles`: admin (main, manages roles), supervisor (full data access), servant (own group). RLS uses `has_full_access` for all-grade access and `has_role(...,'admin')` for role/profile management; the first signup becomes admin. Why: avoids privilege escalation from editable profile fields.
 - Youth visibility is by `youth.servant_id`; QR door check-in goes through the `check_in_by_qr` RPC so any staff member can check anyone in without reading other groups. Why: strict RLS with fast door scanning.
 - Attendance % math and color thresholds live in `src/lib/attendance.ts` and are covered by `src/test/attendance.test.ts`. Why: one tested source for report rules.
