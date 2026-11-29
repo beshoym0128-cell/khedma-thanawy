@@ -7,7 +7,7 @@ import { useMe, useYouth, yearRecordsQuery, yearSessionsQuery } from "@/lib/quer
 import { attendancePct, GRADE_LABEL, GRADES, monthStart, todayISO, yearStart } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => ({ meta: [{ title: "التقارير — خدمة ثانوي" }, { name: "description", content: "نسب الحضور الشهرية والسنوية" }] }),
+  head: () => ({ meta: [{ title: "التقارير — خدمة ثانوي" }, { name: "description", content: "نسب الحضور الشهرية والسنوية" }, { property: "og:title", content: "التقارير — خدمة ثانوي" }, { property: "og:description", content: "نسب الحضور الشهرية والسنوية" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ReportsPage,
 });
 

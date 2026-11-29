@@ -8,9 +8,10 @@ import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, waNumber, type Grade } from "@/lib/attendance";
 import { cn } from "@/lib/utils";
+import { EditYouth } from "@/components/app/EditYouth";
 
 export const Route = createFileRoute("/_authenticated/group")({
-  head: () => ({ meta: [{ title: "مجموعتي — خدمة ثانوي" }, { name: "description", content: "متابعة الحضور والافتقاد الفوري" }] }),
+  head: () => ({ meta: [{ title: "مجموعتي — خدمة ثانوي" }, { name: "description", content: "متابعة الحضور والافتقاد الفوري" }, { property: "og:title", content: "مجموعتي — خدمة ثانوي" }, { property: "og:description", content: "متابعة الحضور وتعديل بيانات شباب المجموعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: GroupPage,
 });
 
@@ -62,16 +63,17 @@ function GroupPage() {
           return (
             <li key={y.id} className="rounded-2xl bg-card p-3">
               <div className="flex items-center gap-3">
-                <Link to="/youth/$id" params={{ id: y.id }} className="flex flex-1 items-center gap-3">
-                  <span className="grid size-11 place-items-center rounded-full bg-secondary font-bold">{y.full_name.charAt(0)}</span>
-                  <div className="flex-1">
-                    <p className="font-bold">{y.full_name}</p>
+                <Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary font-bold">{y.full_name.charAt(0)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-bold">{y.full_name}</p>
                     <p className="text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}{me?.hasFullAccess && y.servant ? ` • ${y.servant.full_name}` : ""}</p>
                   </div>
                 </Link>
                 {st && <StatusChip status={st} />}
                 <ChevronLeft className="size-4 text-muted-foreground" />
               </div>
+              <div className="mt-3 flex justify-end"><EditYouth youth={y} /></div>
               {st && st !== "present" && (
                 <div className="mt-3 flex gap-2">
                   {phone ? (

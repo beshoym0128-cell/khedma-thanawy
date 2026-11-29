@@ -8,9 +8,10 @@ import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, type Grade } from "@/lib/attendance";
+import { EditStaff } from "@/components/app/EditStaff";
 
 export const Route = createFileRoute("/_authenticated/home")({
-  head: () => ({ meta: [{ title: "الرئيسية — خدمة ثانوي" }, { name: "description", content: "ملخص حضور اليوم" }] }),
+  head: () => ({ meta: [{ title: "الرئيسية — خدمة ثانوي" }, { name: "description", content: "ملخص حضور اليوم" }, { property: "og:title", content: "الرئيسية — خدمة ثانوي" }, { property: "og:description", content: "ملخص حضور اليوم وأعياد الميلاد وإعدادات الحساب" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: HomePage,
 });
 
@@ -35,11 +36,11 @@ function HomePage() {
   return (
     <div className="space-y-5">
       <header className="flex items-start justify-between">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">{me ? (me.role === "servant" ? "خادم فصل" : ROLE_LABEL[me.role]) : ""}{me && me.assigned_grade !== "all" ? ` • ${GRADE_LABEL[me.assigned_grade as Grade]}` : ""}</p>
-          <h1 className="text-2xl font-black">أهلاً {me?.full_name || "بيك"} ✨</h1>
+          <h1 className="break-words text-2xl font-black">أهلاً {me?.full_name || "بيك"} ✨</h1>
         </div>
-        <Button variant="ghost" size="icon" onClick={signOut} aria-label="خروج"><LogOut className="size-5" /></Button>
+        <div className="flex shrink-0">{me && <EditStaff staff={me} account />}<Button variant="ghost" size="icon" onClick={signOut} aria-label="خروج"><LogOut className="size-5" /></Button></div>
       </header>
 
       <SessionBanner />

@@ -14,6 +14,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "دخول الخدام وأمين الخدمة لنظام الحضور والافتقاد" },
       { property: "og:title", content: "تسجيل الدخول — خدمة ثانوي" },
       { property: "og:description", content: "دخول الخدام وأمين الخدمة لنظام الحضور والافتقاد" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

@@ -11,7 +11,7 @@ import { GRADE_LABEL, type Grade } from "@/lib/attendance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/scan")({
-  head: () => ({ meta: [{ title: "مسح QR — خدمة ثانوي" }, { name: "description", content: "تسجيل الحضور بالـ QR" }] }),
+  head: () => ({ meta: [{ title: "مسح QR — خدمة ثانوي" }, { name: "description", content: "تسجيل الحضور بالـ QR" }, { property: "og:title", content: "مسح QR — خدمة ثانوي" }, { property: "og:description", content: "تسجيل الحضور بالـ QR" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ScanPage,
 });
 

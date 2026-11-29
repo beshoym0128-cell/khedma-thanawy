@@ -12,9 +12,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ROLE_LABEL, servantsQuery, useMe, useYouth, type Role } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, type Grade } from "@/lib/attendance";
+import { EditYouth } from "@/components/app/EditYouth";
+import { EditStaff } from "@/components/app/EditStaff";
 
 export const Route = createFileRoute("/_authenticated/manage")({
-  head: () => ({ meta: [{ title: "إدارة الخدمة — خدمة ثانوي" }, { name: "description", content: "إدارة الشباب والخدام" }] }),
+  head: () => ({ meta: [{ title: "إدارة الخدمة — خدمة ثانوي" }, { name: "description", content: "إدارة الشباب والخدام" }, { property: "og:title", content: "إدارة الخدمة — خدمة ثانوي" }, { property: "og:description", content: "إدارة الشباب والخدام وتعديل بياناتهم" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ManagePage,
 });
 
@@ -22,14 +24,15 @@ const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 
 
 function ManagePage() {
   const { data: me } = useMe();
-  if (me && !me.hasFullAccess) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة والمشرفين بس.</p>;
+  if (!me) return <p className="text-muted-foreground">جاري التحميل…</p>;
+  if (!me.hasFullAccess) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة والمشرفين بس.</p>;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
       <Tabs defaultValue="youth">
         <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger></TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
-        <TabsContent value="servants"><ServantsAdmin canEditRoles={!!me?.isAdmin} /></TabsContent>
+        <TabsContent value="servants"><ServantsAdmin /></TabsContent>
       </Tabs>
     </div>
   );
@@ -56,7 +59,7 @@ function YouthAdmin() {
       <ul className="space-y-2">
         {youth.map((y) => (
           <li key={y.id} className="rounded-2xl bg-card p-3">
-            <Link to="/youth/$id" params={{ id: y.id }} className="font-bold">{y.full_name}</Link>
+            <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="min-w-0 break-words font-bold">{y.full_name}</Link><EditYouth youth={y} /></div>
             <p className="mb-2 text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p>
             <select aria-label="الخادم" className={selectCls} value={y.servant_id ?? ""} onChange={(e) => assign(y.id, e.target.value)}>
               <option value="">— بدون خادم —</option>
@@ -142,45 +145,18 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
   );
 }
 
-function ServantsAdmin({ canEditRoles }: { canEditRoles: boolean }) {
+function ServantsAdmin() {
   const { data: servants = [] } = useQuery(servantsQuery);
-  const { data: me } = useMe();
-  const meId = me?.id;
-  const qc = useQueryClient();
-  async function setGrade(id: string, assigned_grade: string) {
-    const { error } = await supabase.from("profiles").update({ assigned_grade }).eq("id", id);
-    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["servants"] });
-  }
-  async function setRole(id: string, role: Role) {
-    const del = await supabase.from("user_roles").delete().eq("user_id", id).in("role", ["admin", "supervisor"]);
-    if (del.error) { toast.error(del.error.message); return; }
-    if (role !== "servant") {
-      const { error } = await supabase.from("user_roles").insert({ user_id: id, role });
-      if (error) { toast.error(error.message); return; }
-    }
-    toast.success(`أصبح ${ROLE_LABEL[role]}`);
-    qc.invalidateQueries({ queryKey: ["servants"] });
-  }
   return (
     <div className="space-y-2 pt-2">
       <p className="text-sm text-muted-foreground">الخدام بيسجلوا حساب من صفحة الدخول، وبعدها توزع عليهم الشباب من تبويب الشباب.</p>
       {servants.map((s) => (
         <div key={s.id} className="rounded-2xl bg-card p-3">
           <div className="flex items-center justify-between">
-            <div><p className="font-bold">{s.full_name || "—"}</p><p className="text-xs text-muted-foreground" dir="ltr">{s.email}</p></div>
-            {canEditRoles && s.id !== meId ? (
-              <select aria-label="الصلاحية" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={s.role} onChange={(e) => setRole(s.id, e.target.value as Role)}>
-                <option value="servant">خادم</option>
-                <option value="supervisor">مشرف عام</option>
-                <option value="admin">أمين الخدمة</option>
-              </select>
-            ) : (
-              <span className="flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary"><ShieldCheck className="size-3.5" /> {ROLE_LABEL[s.role]}</span>
-            )}
+            <div className="min-w-0"><p className="break-words font-bold">{s.full_name || "—"}</p><p className="break-all text-xs text-muted-foreground" dir="ltr">{s.email}</p></div>
+            <EditStaff staff={s} />
           </div>
-          <select aria-label="سنة الخادم" className={`${selectCls} mt-2`} disabled={!canEditRoles} value={s.assigned_grade} onChange={(e) => setGrade(s.id, e.target.value)}>
-            <option value="all">كل السنين</option>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}
-          </select>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-1 font-bold text-primary"><ShieldCheck className="size-3.5" />{ROLE_LABEL[s.role]}</span><span>{s.assigned_grade === "all" ? "كل السنين" : GRADE_LABEL[s.assigned_grade as Grade]}</span></div>
         </div>
       ))}
     </div>

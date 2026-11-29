@@ -1,26 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Download, Phone, Share2 } from "lucide-react";
 import QRCode from "qrcode";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
+import { EditYouth } from "@/components/app/EditYouth";
 import { PctBadge } from "@/components/app/PctBadge";
 import { useYouth, yearRecordsQuery, yearSessionsQuery, type YouthRow } from "@/lib/queries";
 import { attendancePct, GRADE_LABEL, monthStart, todayISO, yearStart } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
-  head: () => ({ meta: [{ title: "ملف الشاب — خدمة ثانوي" }, { name: "description", content: "بيانات الشاب وكارت الـ QR" }] }),
+  head: () => ({ meta: [{ title: "ملف الشاب — خدمة ثانوي" }, { name: "description", content: "بيانات الشاب وكارت الـ QR" }, { property: "og:title", content: "ملف الشاب — خدمة ثانوي" }, { property: "og:description", content: "بيانات الشاب وتعديلها وكارت الحضور" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: YouthPage,
 });
 
 async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
   const W = 1080, H = 1350;
   canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
   const css = getComputedStyle(document.documentElement);
   const c = (v: string) => css.getPropertyValue(v).trim();
   ctx.fillStyle = c("--background"); ctx.fillRect(0, 0, W, H);
@@ -49,47 +47,34 @@ function YouthPage() {
   const { data: records = [] } = useQuery(yearRecordsQuery);
   const y = youth.find((v) => v.id === id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [notes, setNotes] = useState("");
-  const [birth, setBirth] = useState("");
-  const qc = useQueryClient();
-
-  useEffect(() => { if (y) { setNotes(y.notes ?? ""); setBirth(y.birth_date ?? ""); } }, [y]);
   useEffect(() => { if (y && canvasRef.current) void drawCard(canvasRef.current, y); }, [y]);
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-card" />;
   if (!y) return <p className="text-muted-foreground">الشاب غير موجود أو مش في مجموعتك.</p>;
 
   const fileName = `QR-${y.full_name}.png`;
+  const youthName = y.full_name;
   async function download() {
+    if (!canvasRef.current) return;
     const a = document.createElement("a");
-    a.href = canvasRef.current!.toDataURL("image/png");
+    a.href = canvasRef.current.toDataURL("image/png");
     a.download = fileName; a.click();
   }
   async function share() {
-    const blob = await new Promise<Blob | null>((r) => canvasRef.current!.toBlob(r, "image/png"));
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
     const file = blob && new File([blob], fileName, { type: "image/png" });
     if (file && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "كارت الحضور", text: `كارت الحضور بتاعك يا ${y!.full_name} 🎉` }).catch(() => {});
+      await navigator.share({ files: [file], title: "كارت الحضور", text: `كارت الحضور بتاعك يا ${youthName} 🎉` }).catch(() => {});
     } else download();
-  }
-  async function saveBirth() {
-    const { error } = await supabase.from("youth").update({ birth_date: birth || null }).eq("id", y!.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success("اتحفظ تاريخ الميلاد");
-    qc.invalidateQueries({ queryKey: ["youth"] });
-  }
-  async function saveNotes() {
-    const { error } = await supabase.from("youth").update({ notes }).eq("id", y!.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success("اتحفظت الملاحظات");
-    qc.invalidateQueries({ queryKey: ["youth"] });
   }
 
   return (
     <div className="space-y-5">
       <Link to="/group" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowRight className="size-4" /> رجوع</Link>
       <div>
-        <h1 className="text-2xl font-black">{y.full_name}</h1>
+        <div className="flex items-start justify-between gap-3"><h1 className="min-w-0 break-words text-2xl font-black">{y.full_name}</h1><EditYouth youth={y} /></div>
         <p className="text-muted-foreground">{GRADE_LABEL[y.grade]}{y.servant ? ` • الخادم: ${y.servant.full_name}` : ""}</p>
         <div className="mt-3 flex gap-2">
           <PctBadge pct={attendancePct(y, sessions, records, monthStart(), todayISO())} label="الشهر" />
@@ -109,15 +94,11 @@ function YouthPage() {
       </div>
       <div className="space-y-2">
         <p className="font-bold">تاريخ الميلاد</p>
-        <div className="flex gap-2">
-          <Input type="date" dir="ltr" value={birth} onChange={(e) => setBirth(e.target.value)} aria-label="تاريخ الميلاد" />
-          <Button variant="outline" onClick={saveBirth}>حفظ</Button>
-        </div>
+        <p className="text-sm text-muted-foreground">{y.birth_date ? new Date(`${y.birth_date}T12:00:00`).toLocaleDateString("ar-EG") : "غير مسجل"}</p>
       </div>
       <div className="space-y-2">
         <p className="font-bold">ملاحظات الافتقاد</p>
-        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} />
-        <Button variant="outline" onClick={saveNotes}>حفظ</Button>
+        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{y.notes || "لا توجد ملاحظات"}</p>
       </div>
     </div>
   );

@@ -199,6 +199,15 @@ export type Database = {
         Args: { _code: string; _session_id: string }
         Returns: Json
       }
+      edit_staff_profile: {
+        Args: {
+          _assigned_grade?: string
+          _full_name: string
+          _id: string
+          _role?: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: undefined
+      }
       has_full_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
