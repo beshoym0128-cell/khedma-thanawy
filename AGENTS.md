@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Roles live in `user_roles` (checked via `has_role`); the first account to sign up becomes admin. Why: avoids privilege escalation from editable profile fields.
+- Youth visibility is by `youth.servant_id`; QR door check-in goes through the `check_in_by_qr` RPC so any staff member can check anyone in without reading other groups. Why: strict RLS with fast door scanning.
+- Attendance % math and color thresholds live in `src/lib/attendance.ts` and are covered by `src/test/attendance.test.ts`. Why: one tested source for report rules.
