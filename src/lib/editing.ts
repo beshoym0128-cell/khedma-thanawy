@@ -1,4 +1,4 @@
-import type { Me, YouthRow } from "./queries";
+import type { Me, Role, YouthRow } from "./queries";
 import type { Grade } from "./attendance";
 
 export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "servant_id">) {
@@ -21,4 +21,12 @@ export function youthUpdate(form: YouthForm, youth: YouthRow, fullAccess: boolea
     parent_phone: form.parent_phone.trim() || null, grade: form.grade,
     servant_id: fullAccess ? form.servant_id || null : youth.servant_id,
     birth_date: form.birth_date || null, notes: form.notes.trim() || null };
+}
+
+export function staffUpdate(me: Me, staff: { id: string; role: Role }, form: { name: string; grade: string; role: Role }, account: boolean) {
+  if (!me.hasFullAccess && me.id !== staff.id) throw new Error("غير مسموح بتعديل هذا الخادم");
+  const manage = me.hasFullAccess && !account;
+  return { _id: staff.id, _full_name: form.name.trim(),
+    ...(manage ? { _assigned_grade: form.grade } : {}),
+    ...(manage && staff.id !== me.id && form.role !== staff.role ? { _role: form.role } : {}) };
 }

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ROLE_LABEL, servantsQuery, useMe, useYouth, type Role } from "@/lib/queries";
+import { ROLE_LABEL, servantsQuery, useMe, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, type Grade } from "@/lib/attendance";
 import { EditYouth } from "@/components/app/EditYouth";
 import { EditStaff } from "@/components/app/EditStaff";

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ROLE_LABEL, useMe, type Role } from "@/lib/queries";
 import { GRADES, GRADE_LABEL } from "@/lib/attendance";
+import { staffUpdate } from "@/lib/editing";
 
 type Staff = { id: string; full_name: string; email: string | null; assigned_grade: string; role: Role };
 
@@ -25,11 +26,8 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error("اكتب اسم الخادم");
-      const { error } = await supabase.rpc("edit_staff_profile", {
-        _id: staff.id, _full_name: name.trim(),
-        ...(manage ? { _assigned_grade: grade } : {}),
-        ...(manage && staff.id !== me?.id && role !== staff.role ? { _role: role } : {}),
-      });
+      if (!me) throw new Error("يجب تسجيل الدخول");
+      const { error } = await supabase.rpc("edit_staff_profile", staffUpdate(me, staff, { name, grade, role }, account));
       if (error) throw error;
     },
     onSuccess: async () => {
