@@ -73,13 +73,13 @@ type ServantLite = { id: string; full_name: string; email: string | null };
 
 function AddYouth({ servants, onDone }: { servants: ServantLite[]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ full_name: "", phone: "", parent_phone: "", grade: "1st" as Grade, servant_id: "" });
+  const [f, setF] = useState({ full_name: "", phone: "", parent_phone: "", grade: "1st" as Grade, servant_id: "", birth_date: "" });
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.from("youth").insert({ ...f, servant_id: f.servant_id || null, phone: f.phone || null, parent_phone: f.parent_phone || null });
+    const { error } = await supabase.from("youth").insert({ ...f, servant_id: f.servant_id || null, phone: f.phone || null, parent_phone: f.parent_phone || null, birth_date: f.birth_date || null });
     if (error) { toast.error(error.message); return; }
     toast.success("تمت الإضافة");
-    setF({ ...f, full_name: "", phone: "", parent_phone: "" });
+    setF({ ...f, full_name: "", phone: "", parent_phone: "", birth_date: "" });
     setOpen(false); onDone();
   }
   return (
@@ -93,6 +93,7 @@ function AddYouth({ servants, onDone }: { servants: ServantLite[]; onDone: () =>
             <div className="space-y-1"><Label>موبايله</Label><Input dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
             <div className="space-y-1"><Label>ولي الأمر</Label><Input dir="ltr" value={f.parent_phone} onChange={(e) => setF({ ...f, parent_phone: e.target.value })} /></div>
           </div>
+          <div className="space-y-1"><Label>تاريخ الميلاد (اختياري)</Label><Input type="date" dir="ltr" value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} /></div>
           <div className="space-y-1"><Label>السنة</Label>
             <select className={selectCls} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value as Grade })}>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}</select>
           </div>

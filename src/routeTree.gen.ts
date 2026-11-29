@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedBirthdaysRouteImport } from './routes/_authenticated/birthdays'
 import { Route as AuthenticatedGroupRouteImport } from './routes/_authenticated/group'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
@@ -32,6 +33,11 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedBirthdaysRoute = AuthenticatedBirthdaysRouteImport.update({
+  id: '/birthdays',
+  path: '/birthdays',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGroupRoute = AuthenticatedGroupRouteImport.update({
   id: '/group',
@@ -67,6 +73,7 @@ const AuthenticatedYouthIdRoute = AuthenticatedYouthIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/birthdays': typeof AuthenticatedBirthdaysRoute
   '/group': typeof AuthenticatedGroupRoute
   '/home': typeof AuthenticatedHomeRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/birthdays': typeof AuthenticatedBirthdaysRoute
   '/group': typeof AuthenticatedGroupRoute
   '/home': typeof AuthenticatedHomeRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/birthdays': typeof AuthenticatedBirthdaysRoute
   '/_authenticated/group': typeof AuthenticatedGroupRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/manage': typeof AuthenticatedManageRoute
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/birthdays'
     | '/group'
     | '/home'
     | '/manage'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/birthdays'
     | '/group'
     | '/home'
     | '/manage'
@@ -122,6 +133,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/birthdays'
     | '/_authenticated/group'
     | '/_authenticated/home'
     | '/_authenticated/manage'
@@ -158,6 +170,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/birthdays': {
+      id: '/_authenticated/birthdays'
+      path: '/birthdays'
+      fullPath: '/birthdays'
+      preLoaderRoute: typeof AuthenticatedBirthdaysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/group': {
       id: '/_authenticated/group'
@@ -205,6 +224,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBirthdaysRoute: typeof AuthenticatedBirthdaysRoute
   AuthenticatedGroupRoute: typeof AuthenticatedGroupRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedManageRoute: typeof AuthenticatedManageRoute
@@ -214,6 +234,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBirthdaysRoute: AuthenticatedBirthdaysRoute,
   AuthenticatedGroupRoute: AuthenticatedGroupRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedManageRoute: AuthenticatedManageRoute,

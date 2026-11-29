@@ -145,6 +145,7 @@ export type Database = {
       }
       youth: {
         Row: {
+          birth_date: string | null
           created_at: string
           full_name: string
           grade: Database["public"]["Enums"]["grade_level"]
@@ -156,6 +157,7 @@ export type Database = {
           servant_id: string | null
         }
         Insert: {
+          birth_date?: string | null
           created_at?: string
           full_name: string
           grade: Database["public"]["Enums"]["grade_level"]
@@ -167,6 +169,7 @@ export type Database = {
           servant_id?: string | null
         }
         Update: {
+          birth_date?: string | null
           created_at?: string
           full_name?: string
           grade?: Database["public"]["Enums"]["grade_level"]

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { PctBadge } from "@/components/app/PctBadge";
 import { useYouth, yearRecordsQuery, yearSessionsQuery, type YouthRow } from "@/lib/queries";
 import { attendancePct, GRADE_LABEL, monthStart, todayISO, yearStart } from "@/lib/attendance";
@@ -49,9 +50,10 @@ function YouthPage() {
   const y = youth.find((v) => v.id === id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [notes, setNotes] = useState("");
+  const [birth, setBirth] = useState("");
   const qc = useQueryClient();
 
-  useEffect(() => { if (y) setNotes(y.notes ?? ""); }, [y]);
+  useEffect(() => { if (y) { setNotes(y.notes ?? ""); setBirth(y.birth_date ?? ""); } }, [y]);
   useEffect(() => { if (y && canvasRef.current) void drawCard(canvasRef.current, y); }, [y]);
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-card" />;
@@ -69,6 +71,12 @@ function YouthPage() {
     if (file && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title: "كارت الحضور", text: `كارت الحضور بتاعك يا ${y!.full_name} 🎉` }).catch(() => {});
     } else download();
+  }
+  async function saveBirth() {
+    const { error } = await supabase.from("youth").update({ birth_date: birth || null }).eq("id", y!.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("اتحفظ تاريخ الميلاد");
+    qc.invalidateQueries({ queryKey: ["youth"] });
   }
   async function saveNotes() {
     const { error } = await supabase.from("youth").update({ notes }).eq("id", y!.id);
@@ -97,6 +105,13 @@ function YouthPage() {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button variant="whatsapp" onClick={share}><Share2 className="size-4" /> مشاركة</Button>
           <Button variant="secondary" onClick={download}><Download className="size-4" /> تحميل</Button>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <p className="font-bold">تاريخ الميلاد</p>
+        <div className="flex gap-2">
+          <Input type="date" dir="ltr" value={birth} onChange={(e) => setBirth(e.target.value)} aria-label="تاريخ الميلاد" />
+          <Button variant="outline" onClick={saveBirth}>حفظ</Button>
         </div>
       </div>
       <div className="space-y-2">

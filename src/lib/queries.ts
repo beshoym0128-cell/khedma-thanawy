@@ -55,6 +55,7 @@ export interface YouthRow {
   servant_id: string | null;
   qr_code_value: string;
   notes: string | null;
+  birth_date: string | null;
   created_at: string;
   servant: { full_name: string } | null;
 }

@@ -1,0 +1,26 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { BirthdayCard } from "@/components/app/BirthdayCard";
+import { BirthdayRow, upcomingSorted, useVisibleYouth } from "@/components/app/BirthdayList";
+import { birthdayWhen } from "@/lib/birthdays";
+
+export const Route = createFileRoute("/_authenticated/birthdays")({
+  head: () => ({ meta: [{ title: "أعياد الميلاد — خدمة ثانوي" }, { name: "description", content: "تنبيهات أعياد ميلاد الشباب اليوم وغداً" }] }),
+  component: BirthdaysPage,
+});
+
+function BirthdaysPage() {
+  const { me, youth } = useVisibleYouth();
+  const list = upcomingSorted(youth).filter((y) => !birthdayWhen(y.birth_date));
+  const missing = youth.filter((y) => !y.birth_date).length;
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-black">أعياد الميلاد</h1>
+      <BirthdayCard />
+      <h2 className="font-bold">القادمة</h2>
+      {list.length === 0 ? <p className="text-sm text-muted-foreground">مفيش تواريخ ميلاد متسجلة.</p> : (
+        <ul className="space-y-2">{list.map((y) => <BirthdayRow key={y.id} y={y} when={null} showGroup={!!me?.hasFullAccess} />)}</ul>
+      )}
+      {missing > 0 && <p className="text-xs text-muted-foreground">{missing} شاب من غير تاريخ ميلاد — ضيفه من ملف الشاب.</p>}
+    </div>
+  );
+}

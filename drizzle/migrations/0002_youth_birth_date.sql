@@ -1,0 +1,1 @@
+ALTER TABLE public.youth ADD COLUMN birth_date date;

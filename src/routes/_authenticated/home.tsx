@@ -4,6 +4,8 @@ import { LogOut, QrCode, Settings2, UserX, UserCheck, Users } from "lucide-react
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SessionBanner } from "@/components/app/SessionBanner";
+import { BirthdayCard } from "@/components/app/BirthdayCard";
+import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, type Grade } from "@/lib/attendance";
 
@@ -17,6 +19,7 @@ function HomePage() {
   const { data: youth = [] } = useYouth();
   const { data: session } = useTodaySession();
   const { data: records = [] } = useQuery(sessionRecordsQuery(session?.id));
+  useBirthdayNotification();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const mine = me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id);
@@ -40,6 +43,8 @@ function HomePage() {
       </header>
 
       <SessionBanner />
+
+      <BirthdayCard />
 
       <div className="grid grid-cols-3 gap-3">
         <Stat icon={Users} label={me?.hasFullAccess ? "كل الشباب" : "مجموعتي"} value={mine.length} tone="text-foreground" />
