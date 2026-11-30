@@ -262,6 +262,7 @@ export type Database = {
         Args: { _code: string; _session_id: string }
         Returns: Json
       }
+      delete_youth_confirmed: { Args: { _id: string }; Returns: string }
       edit_staff_profile: {
         Args: {
           _assigned_grade?: string

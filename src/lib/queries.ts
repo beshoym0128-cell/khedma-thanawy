@@ -104,7 +104,7 @@ export function useStartSession() {
     mutationFn: async (title: string) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("يجب تسجيل الدخول");
-      const { data, error } = await supabase.from("attendance_sessions").insert({ title, session_date: date, attendance_kind: kind, is_open: true, created_by: u.user.id }).select().single();
+      const { data, error } = await supabase.rpc("open_attendance_session", { _date: date, _kind: kind, _title: title });
       if (error) throw error;
       return data;
     },
@@ -133,13 +133,14 @@ export const sessionRecordsQuery = (sessionId: string | undefined) =>
 export const yearSessionsQuery = queryOptions({
   queryKey: ["sessions", "year"],
   queryFn: async () => {
-    const { data, error } = await supabase
-      .from("attendance_sessions")
-      .select("id, session_date, title, attendance_kind, is_open")
-      .gte("session_date", yearStart())
-      .order("session_date");
-    if (error) throw error;
-    return data ?? [];
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("attendance_sessions").select("id, session_date, title, attendance_kind, is_open").gte("session_date", yearStart()).lte("session_date", todayISO()).order("session_date").order("id").range(from, from + 999);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    return rows;
   },
 });
 

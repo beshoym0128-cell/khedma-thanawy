@@ -43,6 +43,13 @@
       "when": 1796021654844,
       "tag": "0005_atomic_open_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796022431272,
+      "tag": "0006_confirmed_youth_deletion_and_stage_sync",
+      "breakpoints": true
     }
   ]
 }

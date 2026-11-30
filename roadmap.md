@@ -1,4 +1,5 @@
 # Ministry PWA updates
+- [ ] Responsible-only permanent youth deletion with confirmation and related attendance cleanup.
 - [x] Display supplied separate church and diocese logos; verify desktop/mobile and fix inherited preview error.
 - [ ] Weekly Saturday–Friday birthday reminders.
 - [ ] Staff stage and stage-scoped youth visibility.
