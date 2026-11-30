@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { Brand } from "@/components/app/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,7 +65,7 @@ function AuthPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center bg-hero px-5 py-10">
-      <h1 className="text-3xl font-black">خدمة ثانوي</h1>
+      <Brand compact />
       <p className="mb-8 mt-1 text-muted-foreground">{mode === "in" ? "أهلاً بيك يا خادم 👋" : "حساب خادم جديد"}</p>
       <form onSubmit={submit} className="space-y-4">
         {mode === "up" && (

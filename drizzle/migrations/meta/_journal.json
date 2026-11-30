@@ -29,6 +29,20 @@
       "when": 1795970120705,
       "tag": "0003_staff_profile_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796021558682,
+      "tag": "0004_ministry_stages_dual_attendance_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796021654844,
+      "tag": "0005_atomic_open_attendance",
+      "breakpoints": true
     }
   ]
 }

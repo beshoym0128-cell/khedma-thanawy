@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { useMe, useYouth, type YouthRow } from "@/lib/queries";
 import { GRADE_LABEL, todayISO, waNumber } from "@/lib/attendance";
 import { birthdayWhen, daysUntilBirthday, formatBirthday, greeting, type BirthdayWhen } from "@/lib/birthdays";
+import { canViewStage } from "@/lib/ministry";
+import { YouthAvatar } from "./YouthAvatar";
 import { cn } from "@/lib/utils";
 
 export function useVisibleYouth() {
   const { data: me } = useMe();
   const { data: youth = [] } = useYouth();
-  return { me, youth: me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id) };
+  return { me, youth: youth.filter((y) => canViewStage(me, y.grade)) };
 }
 
 export function useBirthdayAlerts() {
@@ -32,7 +34,8 @@ export function useBirthdayNotification() {
     localStorage.setItem(key, "1");
     const t = alerts.filter((a) => a.when === "today").map((a) => a.y.full_name);
     const m = alerts.filter((a) => a.when === "tomorrow").map((a) => a.y.full_name);
-    const body = [t.length ? `النهارده: ${t.join("، ")}` : "", m.length ? `بكرة: ${m.join("، ")}` : ""].filter(Boolean).join("\n");
+    const w = alerts.filter((a) => a.when === "week").map((a) => a.y.full_name);
+    const body = [t.length ? `النهارده: ${t.join("، ")}` : "", m.length ? `بكرة: ${m.join("، ")}` : "", w.length ? `هذا الأسبوع: ${w.join("، ")}` : ""].filter(Boolean).join("\n");
     try { new Notification("🎂 أعياد ميلاد قريبة", { body, icon: "/icon-192.png", lang: "ar", dir: "rtl" }); } catch { /* ignore */ }
   }, [me, alerts.length]); // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -40,7 +43,7 @@ export function useBirthdayNotification() {
 export function WhenBadge({ when }: { when: BirthdayWhen }) {
   return (
     <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-black", when === "today" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground")}>
-      {when === "today" ? "اليوم" : "غداً"}
+      {when === "today" ? "اليوم" : when === "tomorrow" ? "غداً" : "هذا الأسبوع"}
     </span>
   );
 }
@@ -50,14 +53,14 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
   return (
     <li className={cn("rounded-2xl bg-card p-3", when && "ring-2 ring-accent/50")}>
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent"><Cake className="size-5" /></span>
+        <YouthAvatar youth={y} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Link to="/youth/$id" params={{ id: y.id }} className="truncate font-bold">{y.full_name}</Link>
             {when && <WhenBadge when={when} />}
           </div>
           <p className="text-xs text-muted-foreground">
-            {formatBirthday(y.birth_date!)} • {GRADE_LABEL[y.grade]}{showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
+            {y.birth_date ? formatBirthday(y.birth_date) : "غير مسجل"} • {GRADE_LABEL[y.grade]}{showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
           </p>
         </div>
       </div>
@@ -74,5 +77,5 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
 }
 
 export function upcomingSorted(youth: YouthRow[]) {
-  return youth.filter((y) => y.birth_date).sort((a, b) => daysUntilBirthday(a.birth_date!) - daysUntilBirthday(b.birth_date!));
+  return youth.filter((y) => y.birth_date).sort((a, b) => daysUntilBirthday(a.birth_date ?? "") - daysUntilBirthday(b.birth_date ?? ""));
 }

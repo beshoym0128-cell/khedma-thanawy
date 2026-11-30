@@ -2,6 +2,8 @@ import { queryOptions, useQuery, useQueryClient, useMutation } from "@tanstack/r
 import { supabase } from "@/integrations/supabase/client";
 import { todayISO, yearStart, type Grade } from "./attendance";
 import { toast } from "sonner";
+import { useSessionSelection } from "./session-selection";
+import { canRecordAttendance, type AttendanceKind } from "./ministry";
 
 export type Role = "admin" | "supervisor" | "servant";
 export const ROLE_LABEL: Record<Role, string> = { admin: "أمين الخدمة", supervisor: "مشرف عام", servant: "خادم" };
@@ -17,6 +19,7 @@ export interface Me {
   full_name: string;
   phone: string | null;
   assigned_grade: string;
+  stage: string | null;
   isAdmin: boolean;
   /** admin or supervisor: sees all grades */
   hasFullAccess: boolean;
@@ -38,6 +41,7 @@ export const meQuery = queryOptions({
       full_name: p?.full_name ?? "",
       phone: p?.phone ?? null,
       assigned_grade: p?.assigned_grade ?? "all",
+      stage: p?.stage ?? null,
       isAdmin: !!roles?.some((r) => r.role === "admin"),
       hasFullAccess: !!roles?.some((r) => r.role === "admin" || r.role === "supervisor"),
       role: topRole((roles ?? []).map((r) => r.role)),
@@ -56,6 +60,10 @@ export interface YouthRow {
   qr_code_value: string;
   notes: string | null;
   birth_date: string | null;
+  national_id?: string | null;
+  confession_father?: string | null;
+  address?: string | null;
+  photo_path?: string | null;
   created_at: string;
   servant: { full_name: string } | null;
 }
@@ -63,50 +71,44 @@ export interface YouthRow {
 export const youthQuery = queryOptions({
   queryKey: ["youth"],
   queryFn: async (): Promise<YouthRow[]> => {
-    const { data, error } = await supabase
-      .from("youth")
-      .select("*, servant:profiles!youth_servant_id_fkey(full_name)")
-      .order("full_name");
-    if (error) throw error;
-    return (data ?? []) as unknown as YouthRow[];
+    const rows: YouthRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("youth").select("*, servant:profiles!youth_servant_id_fkey(full_name)").order("full_name").order("id").range(from, from + 999);
+      if (error) throw error;
+      rows.push(...(data ?? []) as unknown as YouthRow[]);
+      if (!data || data.length < 1000) break;
+    }
+    return rows;
   },
 });
 export const useYouth = () => useQuery(youthQuery);
 
-export const todaySessionQuery = queryOptions({
-  queryKey: ["session", "today"],
+export const selectedSessionQuery = (date: string, kind: AttendanceKind) => queryOptions({
+  queryKey: ["session", date, kind],
+  refetchInterval: 10000,
   queryFn: async () => {
-    const { data, error } = await supabase
-      .from("attendance_sessions")
-      .select("*")
-      .eq("session_date", todayISO())
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data, error } = await supabase.from("attendance_sessions").select("*").eq("session_date", date).eq("attendance_kind", kind).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) throw error;
     return data;
   },
 });
-export const useTodaySession = () => useQuery(todaySessionQuery);
-
+export const todaySessionQuery = selectedSessionQuery(todayISO(), "meeting");
+export const useTodaySession = () => {
+  const { date, kind } = useSessionSelection();
+  return useQuery(selectedSessionQuery(date, kind));
+};
 export function useStartSession() {
   const qc = useQueryClient();
+  const { date, kind } = useSessionSelection();
   return useMutation({
     mutationFn: async (title: string) => {
       const { data: u } = await supabase.auth.getUser();
-      const { data, error } = await supabase
-        .from("attendance_sessions")
-        .insert({ title, session_date: todayISO(), created_by: u.user?.id ?? null })
-        .select()
-        .single();
+      if (!u.user) throw new Error("يجب تسجيل الدخول");
+      const { data, error } = await supabase.from("attendance_sessions").insert({ title, session_date: date, attendance_kind: kind, is_open: true, created_by: u.user.id }).select().single();
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["session"] });
-      qc.invalidateQueries({ queryKey: ["sessions"] });
-      toast.success("تم بدء الاجتماع");
-    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["session"] }); qc.invalidateQueries({ queryKey: ["sessions"] }); toast.success("تم فتح اليوم"); },
     onError: (e: Error) => toast.error(e.message),
   });
 }
@@ -116,12 +118,15 @@ export const sessionRecordsQuery = (sessionId: string | undefined) =>
     queryKey: ["records", sessionId],
     enabled: !!sessionId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select("*")
-        .eq("session_id", sessionId!);
-      if (error) throw error;
-      return data ?? [];
+      if (!sessionId) return [];
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("attendance_records").select("*").eq("session_id", sessionId).order("id").range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return rows;
     },
   });
 
@@ -130,7 +135,7 @@ export const yearSessionsQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("attendance_sessions")
-      .select("id, session_date, title")
+      .select("id, session_date, title, attendance_kind, is_open")
       .gte("session_date", yearStart())
       .order("session_date");
     if (error) throw error;
@@ -147,6 +152,7 @@ export const yearRecordsQuery = queryOptions({
         .from("attendance_records")
         .select("session_id, youth_id, status, attendance_sessions!inner(session_date)")
         .gte("attendance_sessions.session_date", yearStart())
+        .order("id")
         .range(from, from + 999);
       if (error) throw error;
       all.push(...(data ?? []).map((r) => ({ session_id: r.session_id, youth_id: r.youth_id, status: r.status })));
@@ -175,15 +181,19 @@ export function useSetAttendance(sessionId: string | undefined) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ youthId, status }: { youthId: string; status: "present" | "absent" | "excused" | null }) => {
-      if (!sessionId) throw new Error("ابدأ اجتماع اليوم أولاً");
+      if (!sessionId) throw new Error("افتح اليوم أولاً");
+      const { data: session, error: sessionError } = await supabase.from("attendance_sessions").select("is_open").eq("id", sessionId).single();
+      if (sessionError) throw sessionError;
+      if (!canRecordAttendance(session)) throw new Error("اليوم مغلق؛ يجب أن يفتحه أمين الخدمة أولاً");
       if (status === null) {
         const { error } = await supabase.from("attendance_records").delete().eq("session_id", sessionId).eq("youth_id", youthId);
         if (error) throw error;
         return;
       }
       const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("يجب تسجيل الدخول");
       const { error } = await supabase.from("attendance_records").upsert(
-        { session_id: sessionId, youth_id: youthId, status, check_in_method: "manual", recorded_by: u.user!.id, timestamp: new Date().toISOString() },
+        { session_id: sessionId, youth_id: youthId, status, check_in_method: "manual", recorded_by: u.user.id, timestamp: new Date().toISOString() },
         { onConflict: "session_id,youth_id" },
       );
       if (error) throw error;

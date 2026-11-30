@@ -4,7 +4,7 @@ import { BirthdayRow, upcomingSorted, useVisibleYouth } from "@/components/app/B
 import { birthdayWhen } from "@/lib/birthdays";
 
 export const Route = createFileRoute("/_authenticated/birthdays")({
-  head: () => ({ meta: [{ title: "أعياد الميلاد — خدمة ثانوي" }, { name: "description", content: "تنبيهات أعياد ميلاد الشباب اليوم وغداً" }, { property: "og:title", content: "أعياد الميلاد — خدمة ثانوي" }, { property: "og:description", content: "تنبيهات أعياد ميلاد الشباب اليوم وغداً" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "أعياد الميلاد — خدمة ثانوي" }, { name: "description", content: "أعياد ميلاد شباب الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:title", content: "أعياد الميلاد — خدمة ثانوي" }, { property: "og:description", content: "أعياد ميلاد شباب الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: BirthdaysPage,
 });
 

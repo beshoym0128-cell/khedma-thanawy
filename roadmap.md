@@ -1,4 +1,9 @@
-# Editing capabilities
-- [x] Youth edit dialog in group, management, and youth profile; preserve QR and attendance.
-- [x] Own display name settings and full-access staff editing with database authorization.
-- [x] Permission and data preservation tests; signed-in coordinator, supervisor, and servant desktop/mobile verification.
+# Ministry PWA updates
+- [ ] Weekly Saturday–Friday birthday reminders.
+- [ ] Staff stage and stage-scoped youth visibility.
+- [ ] Admin-only staff attendance.
+- [ ] Admin open/close sessions; separate mass/meeting attendance and percentages.
+- [ ] Official logo, icons, slogan, signature, and text-selection lock.
+- [ ] National ID, confession father, address, and private youth photos.
+- [ ] Complete yearly RTL Excel export.
+- [ ] Tests, signed-in flow verification, and saved changes.

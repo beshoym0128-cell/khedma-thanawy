@@ -8,6 +8,8 @@ import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, type Grade } from "@/lib/attendance";
+import { Brand } from "@/components/app/Brand";
+import { canViewStage } from "@/lib/ministry";
 import { EditStaff } from "@/components/app/EditStaff";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -23,7 +25,7 @@ function HomePage() {
   useBirthdayNotification();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const mine = me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id);
+  const mine = youth.filter((y) => canViewStage(me, y.grade));
   const present = mine.filter((y) => records.some((r) => r.youth_id === y.id && r.status === "present")).length;
 
   async function signOut() {
@@ -35,9 +37,10 @@ function HomePage() {
 
   return (
     <div className="space-y-5">
+      <Brand compact />
       <header className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">{me ? (me.role === "servant" ? "خادم فصل" : ROLE_LABEL[me.role]) : ""}{me && me.assigned_grade !== "all" ? ` • ${GRADE_LABEL[me.assigned_grade as Grade]}` : ""}</p>
+          <p className="text-sm text-muted-foreground">{me ? (me.role === "servant" ? "خادم فصل" : ROLE_LABEL[me.role]) : ""}{me && me.stage ? ` • ${GRADE_LABEL[me.stage as Grade]}` : ""}</p>
           <h1 className="break-words text-2xl font-black">أهلاً {me?.full_name || "بيك"} ✨</h1>
         </div>
         <div className="flex shrink-0">{me && <EditStaff staff={me} account />}<Button variant="ghost" size="icon" onClick={signOut} aria-label="خروج"><LogOut className="size-5" /></Button></div>

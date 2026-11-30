@@ -11,14 +11,14 @@ import { ROLE_LABEL, useMe, type Role } from "@/lib/queries";
 import { GRADES, GRADE_LABEL } from "@/lib/attendance";
 import { staffUpdate } from "@/lib/editing";
 
-type Staff = { id: string; full_name: string; email: string | null; assigned_grade: string; role: Role };
+type Staff = { id: string; full_name: string; email: string | null; assigned_grade: string; stage?: string | null; role: Role };
 
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(staff.full_name);
-  const [grade, setGrade] = useState(staff.assigned_grade);
+  const [grade, setGrade] = useState(staff.stage ?? "all");
   const [role, setRole] = useState<Role>(staff.role);
   const [error, setError] = useState("");
   const prefix = useId();
@@ -39,7 +39,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   if (!me || (!me.hasFullAccess && me.id !== staff.id)) return null;
   return <Dialog open={open} onOpenChange={(value) => {
     if (save.isPending) return;
-    if (value) { setName(staff.full_name); setGrade(staff.assigned_grade); setRole(staff.role); setError(""); }
+    if (value) { setName(staff.full_name); setGrade(staff.stage ?? "all"); setRole(staff.role); setError(""); }
     setOpen(value);
   }}>
     <DialogTrigger asChild><Button variant={account ? "ghost" : "outline"} size={account ? "icon" : "sm"} aria-label={account ? "إعدادات حسابي" : `تعديل ${staff.full_name}`} title={account ? "إعدادات حسابي" : "تعديل اسم الخادم"}>
@@ -51,7 +51,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         <div className="space-y-1"><Label htmlFor={`${prefix}-name`}>اسم الخادم</Label><Input id={`${prefix}-name`} required value={name} disabled={save.isPending} onChange={(e) => setName(e.target.value)} /></div>
         <div className="space-y-1"><Label>البريد الإلكتروني</Label><p className="break-all text-sm text-muted-foreground" dir="ltr">{staff.email}</p></div>
         {manage && <>
-          <div className="space-y-1"><Label htmlFor={`${prefix}-grade`}>سنة الخادم</Label><select id={`${prefix}-grade`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={grade} disabled={save.isPending} onChange={(e) => setGrade(e.target.value)}><option value="all">كل السنين</option>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}</select></div>
+          <div className="space-y-1"><Label htmlFor={`${prefix}-grade`}>مرحلة الخادم</Label><select id={`${prefix}-grade`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={grade} disabled={save.isPending} onChange={(e) => setGrade(e.target.value)}><option value="all">لم تحدد مرحلة</option>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}</select></div>
           <div className="space-y-1"><Label htmlFor={`${prefix}-role`}>الصلاحية</Label><select id={`${prefix}-role`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60" value={role} disabled={save.isPending || staff.id === me.id} onChange={(e) => {
             const value = e.target.value; if (value === "admin" || value === "supervisor" || value === "servant") setRole(value);
           }}>{(["servant", "supervisor", "admin"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></div>

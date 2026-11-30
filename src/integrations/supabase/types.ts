@@ -68,23 +68,29 @@ export type Database = {
       }
       attendance_sessions: {
         Row: {
+          attendance_kind: string
           created_at: string
           created_by: string | null
           id: string
+          is_open: boolean
           session_date: string
           title: string
         }
         Insert: {
+          attendance_kind?: string
           created_at?: string
           created_by?: string | null
           id?: string
+          is_open?: boolean
           session_date?: string
           title?: string
         }
         Update: {
+          attendance_kind?: string
           created_at?: string
           created_by?: string | null
           id?: string
+          is_open?: boolean
           session_date?: string
           title?: string
         }
@@ -106,6 +112,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          stage: string | null
         }
         Insert: {
           assigned_grade?: string
@@ -114,6 +121,7 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string | null
+          stage?: string | null
         }
         Update: {
           assigned_grade?: string
@@ -122,8 +130,51 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          stage?: string | null
         }
         Relationships: []
+      }
+      staff_attendance_records: {
+        Row: {
+          id: string
+          recorded_at: string
+          recorded_by: string
+          session_id: string
+          staff_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+        }
+        Insert: {
+          id?: string
+          recorded_at?: string
+          recorded_by: string
+          session_id: string
+          staff_id: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+        }
+        Update: {
+          id?: string
+          recorded_at?: string
+          recorded_by?: string
+          session_id?: string
+          staff_id?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_records_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_records_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -145,38 +196,50 @@ export type Database = {
       }
       youth: {
         Row: {
+          address: string | null
           birth_date: string | null
+          confession_father: string | null
           created_at: string
           full_name: string
           grade: Database["public"]["Enums"]["grade_level"]
           id: string
+          national_id: string | null
           notes: string | null
           parent_phone: string | null
           phone: string | null
+          photo_path: string | null
           qr_code_value: string
           servant_id: string | null
         }
         Insert: {
+          address?: string | null
           birth_date?: string | null
+          confession_father?: string | null
           created_at?: string
           full_name: string
           grade: Database["public"]["Enums"]["grade_level"]
           id?: string
+          national_id?: string | null
           notes?: string | null
           parent_phone?: string | null
           phone?: string | null
+          photo_path?: string | null
           qr_code_value?: string
           servant_id?: string | null
         }
         Update: {
+          address?: string | null
           birth_date?: string | null
+          confession_father?: string | null
           created_at?: string
           full_name?: string
           grade?: Database["public"]["Enums"]["grade_level"]
           id?: string
+          national_id?: string | null
           notes?: string | null
           parent_phone?: string | null
           phone?: string | null
+          photo_path?: string | null
           qr_code_value?: string
           servant_id?: string | null
         }
@@ -215,6 +278,24 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      open_attendance_session: {
+        Args: { _date: string; _kind: string; _title: string }
+        Returns: {
+          attendance_kind: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_open: boolean
+          session_date: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attendance_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

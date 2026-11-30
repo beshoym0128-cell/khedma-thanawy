@@ -1,4 +1,4 @@
-export type BirthdayWhen = "today" | "tomorrow";
+export type BirthdayWhen = "today" | "tomorrow" | "week";
 
 
 /** Next occurrence of a birthday (yyyy-mm-dd) on/after `from` (local date). Feb 29 falls on Feb 28 in non-leap years. */
@@ -22,8 +22,11 @@ export function daysUntilBirthday(birth: string, from = new Date()): number {
 
 export function birthdayWhen(birth: string | null, from = new Date()): BirthdayWhen | null {
   if (!birth) return null;
-  const n = daysUntilBirthday(birth, from);
-  return n === 0 ? "today" : n === 1 ? "tomorrow" : null;
+  const { start, end } = birthdayWeek(from);
+  const occurrence = nextBirthday(birth, start);
+  if (occurrence > end) return null;
+  const n = Math.round((occurrence.getTime() - new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime()) / 86400000);
+  return n === 0 ? "today" : n === 1 ? "tomorrow" : "week";
 }
 
 export function ageOn(birth: string, on: Date) {
@@ -38,4 +41,11 @@ export function formatBirthday(birth: string) {
 export function greeting(name: string) {
   const first = name.split(" ")[0];
   return `كل سنة وانت طيب يا ${first} 🎉🎂\nربنا يفرح قلبك ويبارك سنتك الجديدة، وتكون مليانة نعمة وفرح. بنحبك جداً! ❤️\n— خدمة ثانوي`;
+}
+
+export function birthdayWeek(from = new Date()) {
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  start.setDate(start.getDate() - (start.getDay() + 1) % 7);
+  const end = new Date(start); end.setDate(end.getDate() + 6);
+  return { start, end };
 }

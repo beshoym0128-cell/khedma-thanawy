@@ -1,5 +1,6 @@
 import type { Me, Role, YouthRow } from "./queries";
 import type { Grade } from "./attendance";
+import { normalizeNationalId } from "./ministry";
 
 export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "servant_id">) {
   return !!me && (me.hasFullAccess || youth.servant_id === me.id);
@@ -7,20 +8,20 @@ export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "s
 
 export type YouthForm = {
   full_name: string; phone: string; parent_phone: string; grade: Grade;
-  servant_id: string; birth_date: string; notes: string;
+  servant_id: string; birth_date: string; notes: string; national_id?: string; confession_father?: string; address?: string; photo_path?: string;
 };
 
 export function youthForm(youth: YouthRow): YouthForm {
   return { full_name: youth.full_name, phone: youth.phone ?? "", parent_phone: youth.parent_phone ?? "",
-    grade: youth.grade, servant_id: youth.servant_id ?? "", birth_date: youth.birth_date ?? "", notes: youth.notes ?? "" };
+    grade: youth.grade, servant_id: youth.servant_id ?? "", birth_date: youth.birth_date ?? "", notes: youth.notes ?? "", national_id: youth.national_id ?? "", confession_father: youth.confession_father ?? "", address: youth.address ?? "", photo_path: youth.photo_path ?? "" };
 }
 
 // Allowlist: QR, row identity, creation date, and attendance never enter updates.
 export function youthUpdate(form: YouthForm, youth: YouthRow, fullAccess: boolean) {
   return { full_name: form.full_name.trim(), phone: form.phone.trim() || null,
-    parent_phone: form.parent_phone.trim() || null, grade: form.grade,
+    parent_phone: form.parent_phone.trim() || null, grade: fullAccess ? form.grade : youth.grade,
     servant_id: fullAccess ? form.servant_id || null : youth.servant_id,
-    birth_date: form.birth_date || null, notes: form.notes.trim() || null };
+    birth_date: form.birth_date || null, notes: form.notes.trim() || null, national_id: normalizeNationalId(form.national_id ?? ""), confession_father: form.confession_father?.trim() || null, address: form.address?.trim() || null, photo_path: form.photo_path || null };
 }
 
 export function staffUpdate(me: Me, staff: { id: string; role: Role }, form: { name: string; grade: string; role: Role }, account: boolean) {
