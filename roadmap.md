@@ -1,4 +1,5 @@
 # Ministry PWA updates
+- [x] Display supplied separate church and diocese logos; verify desktop/mobile and fix inherited preview error.
 - [ ] Weekly Saturday–Friday birthday reminders.
 - [ ] Staff stage and stage-scoped youth visibility.
 - [ ] Admin-only staff attendance.

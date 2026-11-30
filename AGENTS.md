@@ -34,3 +34,4 @@ use the editor.
 - Youth edits share `EditYouth` and an allowlisted payload; staff edits share `EditStaff` and invalidate me/servants/youth caches. Why: preserves QR/attendance identity and keeps display names consistent.
 - Youth visibility is by `youth.servant_id`; QR door check-in goes through the `check_in_by_qr` RPC so any staff member can check anyone in without reading other groups. Why: strict RLS with fast door scanning.
 - Attendance % math and color thresholds live in `src/lib/attendance.ts` and are covered by `src/test/attendance.test.ts`. Why: one tested source for report rules.
+- Shared branding renders the ministry, church, and diocese from separate CDN asset pointers. Why: keeps uploaded identity consistent across entry, sign-in, and home views.
