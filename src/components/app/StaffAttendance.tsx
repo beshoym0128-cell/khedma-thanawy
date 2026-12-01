@@ -4,18 +4,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { SessionBanner } from './SessionBanner';
 import { servantsQuery, useMe, useTodaySession } from '@/lib/queries';
+import { canManageSession } from '@/lib/ministry';
 import { GRADE_LABEL, type Grade } from '@/lib/attendance';
 
 export function StaffAttendance() {
   const { data: me } = useMe();
-  return me?.isAdmin ? <AdminStaffAttendance /> : null;
+  return canManageSession(me) ? <AdminStaffAttendance /> : null;
 }
 function AdminStaffAttendance() {
   const { data: me } = useMe();
   const { data: session } = useTodaySession();
   const { data: servants = [] } = useQuery(servantsQuery);
   const qc = useQueryClient();
-  const { data: records = [] } = useQuery({ queryKey: ['staff-attendance', session?.id], enabled: !!session?.id,
+  const { data: records = [], error: recordsError, isPending: loadingRecords } = useQuery({ queryKey: ['staff-attendance', session?.id], enabled: !!session?.id,
     queryFn: async () => {
       if (!session) return [];
       const all = [];
@@ -29,13 +30,15 @@ function AdminStaffAttendance() {
     if (!session?.is_open || !me?.isAdmin) throw new Error('يجب فتح اليوم أولاً');
     const { error } = await supabase.from('staff_attendance_records').upsert({ session_id: session.id, staff_id: staffId, status, recorded_by: me.id, recorded_at: new Date().toISOString() }, { onConflict: 'session_id,staff_id' });
     if (error) throw error;
-  }, onSuccess: () => qc.invalidateQueries({ queryKey: ['staff-attendance'] }), onError: (e: Error) => toast.error(e.message) });
+  }, onSuccess: () => { qc.invalidateQueries({ queryKey: ['staff-attendance'] }); toast.success('تم حفظ حضور الخادم'); }, onError: (e: Error) => toast.error(e.message) });
   const present = records.filter((r) => r.status === 'present').length;
+  const excused = records.filter((r) => r.status === 'excused').length;
   return <div className="space-y-3"><SessionBanner />
-    <p className="text-sm text-muted-foreground">حاضر: {present} • غائب: {servants.length - present}</p>
+    <p className="text-sm text-muted-foreground">حاضر: {session ? present : "—"} • غائب: {session ? servants.length - present - excused : "—"} • معتذر: {session ? excused : "—"}</p>
+    {recordsError && <p role="alert" className="text-sm text-destructive">تعذر تحميل سجلات حضور الخدام</p>}
     {servants.map((s) => { const status = records.find((r) => r.staff_id === s.id)?.status ?? 'absent'; return <div key={s.id} className="space-y-3 rounded-lg bg-card p-3">
       <div><p className="font-bold">{s.full_name}</p><p className="text-xs text-muted-foreground">{s.stage ? GRADE_LABEL[s.stage as Grade] : 'المرحلة غير محددة'}</p></div>
-      <div className="grid grid-cols-3 gap-2">{(['present', 'absent', 'excused'] as const).map((value) => <Button key={value} size="sm" variant={status === value ? 'default' : 'outline'} disabled={!session?.is_open || save.isPending} aria-pressed={status === value} onClick={() => save.mutate({ staffId: s.id, status: value })}>{value === 'present' ? 'حاضر' : value === 'absent' ? 'غائب' : 'معتذر'}</Button>)}</div>
+      <div className="grid grid-cols-3 gap-2">{(['present', 'absent', 'excused'] as const).map((value) => <Button key={value} size="sm" variant={status === value ? 'default' : 'outline'} disabled={!session?.is_open || save.isPending || loadingRecords || !!recordsError} aria-pressed={status === value} onClick={() => save.mutate({ staffId: s.id, status: value })}>{value === 'present' ? 'حاضر' : value === 'absent' ? 'غائب' : 'معتذر'}</Button>)}</div>
     </div>; })}
   </div>;
 }

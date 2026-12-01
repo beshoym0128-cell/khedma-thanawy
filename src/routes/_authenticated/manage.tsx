@@ -14,6 +14,13 @@ import { ROLE_LABEL, servantsQuery, useMe, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, type Grade } from "@/lib/attendance";
 import { EditYouth } from "@/components/app/EditYouth";
 import { EditStaff } from "@/components/app/EditStaff";
+import { DeleteYouth } from "@/components/app/DeleteYouth";
+import { YearExport } from "@/components/app/YearExport";
+import { StaffAttendance } from "@/components/app/StaffAttendance";
+import { YouthFields } from "@/components/app/YouthFields";
+import { youthForm, youthUpdate } from "@/lib/editing";
+import { uploadYouthPhoto } from "@/lib/youth-photos";
+import { YouthAvatar } from "@/components/app/YouthAvatar";
 
 export const Route = createFileRoute("/_authenticated/manage")({
   head: () => ({ meta: [{ title: "إدارة الخدمة — خدمة ثانوي" }, { name: "description", content: "إدارة الشباب والخدام" }, { property: "og:title", content: "إدارة الخدمة — خدمة ثانوي" }, { property: "og:description", content: "إدارة الشباب والخدام وتعديل بياناتهم" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -29,10 +36,12 @@ function ManagePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
+      <YearExport />
       <Tabs defaultValue="youth">
-        <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger></TabsList>
+        <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger>{me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}</TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
         <TabsContent value="servants"><ServantsAdmin /></TabsContent>
+        {me.isAdmin && <TabsContent value="staff-attendance"><StaffAttendance /></TabsContent>}
       </Tabs>
     </div>
   );
@@ -59,12 +68,13 @@ function YouthAdmin() {
       <ul className="space-y-2">
         {youth.map((y) => (
           <li key={y.id} className="rounded-2xl bg-card p-3">
-            <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="min-w-0 break-words font-bold">{y.full_name}</Link><EditYouth youth={y} /></div>
+            <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 items-center gap-2 break-words font-bold"><YouthAvatar youth={y} />{y.full_name}</Link><EditYouth youth={y} /></div>
             <p className="mb-2 text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p>
             <select aria-label="الخادم" className={selectCls} value={y.servant_id ?? ""} onChange={(e) => assign(y.id, e.target.value)}>
               <option value="">— بدون خادم —</option>
               {servants.map((s) => <option key={s.id} value={s.id}>{s.full_name || s.email}</option>)}
             </select>
+            <div className="mt-3 flex justify-end"><DeleteYouth youth={y} /></div>
           </li>
         ))}
       </ul>
@@ -76,40 +86,38 @@ type ServantLite = { id: string; full_name: string; email: string | null };
 
 function AddYouth({ servants, onDone }: { servants: ServantLite[]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ full_name: "", phone: "", parent_phone: "", grade: "1st" as Grade, servant_id: "", birth_date: "" });
+  const empty = () => youthForm({ id: '', full_name: '', phone: null, parent_phone: null, grade: '1st', servant_id: null, birth_date: null, notes: null, qr_code_value: '', created_at: '', servant: null });
+  const [f, setF] = useState(empty);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
-    e.preventDefault();
-    const { error } = await supabase.from("youth").insert({ ...f, servant_id: f.servant_id || null, phone: f.phone || null, parent_phone: f.parent_phone || null, birth_date: f.birth_date || null });
-    if (error) { toast.error(error.message); return; }
-    toast.success("تمت الإضافة");
-    setF({ ...f, full_name: "", phone: "", parent_phone: "", birth_date: "" });
-    setOpen(false); onDone();
+    e.preventDefault(); setBusy(true);
+    try {
+      const id = crypto.randomUUID();
+      const payload = youthUpdate(f, { ...empty(), id, created_at: '', qr_code_value: '', servant: null, phone: null, parent_phone: null, servant_id: null, notes: null, birth_date: null }, true);
+      const { error } = await supabase.from('youth').insert({ id, ...payload });
+      if (error) throw error;
+      if (file) {
+        try {
+          const path = await uploadYouthPhoto(id, file);
+          const { error: photoError } = await supabase.from('youth').update({ photo_path: path }).eq('id', id).select('id').single();
+          if (photoError) throw photoError;
+        } catch { toast.warning('تمت إضافة الشاب؛ تعذر حفظ الصورة، يمكنك رفعها من تعديل بياناته'); }
+      }
+      toast.success('تمت الإضافة'); setF(empty()); setFile(null); setOpen(false); onDone();
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'تعذرت الإضافة'); }
+    finally { setBusy(false); }
   }
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="hero"><Plus className="size-4" /> إضافة شاب</Button></DialogTrigger>
-      <DialogContent dir="rtl">
-        <DialogHeader><DialogTitle>شاب جديد</DialogTitle></DialogHeader>
-        <form onSubmit={save} className="space-y-3">
-          <div className="space-y-1"><Label>الاسم</Label><Input required value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1"><Label>موبايله</Label><Input dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
-            <div className="space-y-1"><Label>ولي الأمر</Label><Input dir="ltr" value={f.parent_phone} onChange={(e) => setF({ ...f, parent_phone: e.target.value })} /></div>
-          </div>
-          <div className="space-y-1"><Label>تاريخ الميلاد (اختياري)</Label><Input type="date" dir="ltr" value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} /></div>
-          <div className="space-y-1"><Label>السنة</Label>
-            <select className={selectCls} value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value as Grade })}>{GRADES.map((g) => <option key={g} value={g}>{GRADE_LABEL[g]}</option>)}</select>
-          </div>
-          <div className="space-y-1"><Label>الخادم</Label>
-            <select className={selectCls} value={f.servant_id} onChange={(e) => setF({ ...f, servant_id: e.target.value })}>
-              <option value="">— بدون —</option>{servants.map((s) => <option key={s.id} value={s.id}>{s.full_name || s.email}</option>)}
-            </select>
-          </div>
-          <Button type="submit" variant="hero" className="w-full">حفظ</Button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+  return <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
+    <DialogTrigger asChild><Button variant="hero"><Plus className="size-4" />إضافة شاب</Button></DialogTrigger>
+    <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+      <DialogHeader><DialogTitle>شاب جديد</DialogTitle></DialogHeader>
+      <form onSubmit={save} className="space-y-3">
+        <fieldset disabled={busy}><YouthFields form={f} onChange={setF} servants={servants} fullAccess file={file} onFile={setFile} /></fieldset>
+        <Button type="submit" variant="hero" disabled={busy} className="w-full">حفظ</Button>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 const gradeMap: Record<string, Grade> = { "1": "1st", "1st": "1st", "أولى": "1st", "اولى": "1st", "2": "2nd", "2nd": "2nd", "تانية": "2nd", "ثانية": "2nd", "3": "3rd", "3rd": "3rd", "تالتة": "3rd", "ثالثة": "3rd" };
@@ -120,7 +128,7 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
   async function run() {
     const rows = text.split(/\r?\n/).map((l) => l.split(/[,\t،]/).map((c) => c.trim())).filter((c) => c[0]);
     const items = rows.map(([full_name, phone, parent_phone, g, servantEmail]) => ({
-      full_name: full_name!,
+      full_name: full_name ?? "",
       phone: phone || null,
       parent_phone: parent_phone || null,
       grade: gradeMap[g ?? ""] ?? ("1st" as Grade),

@@ -63,3 +63,15 @@ export function waNumber(phone: string) {
   if (digits.startsWith("0")) return "20" + digits.slice(1);
   return digits;
 }
+
+/** Independent denominators: a mass record never contributes to meeting attendance. */
+export function attendancePctByKind(
+  youth: { id: string; created_at: string },
+  sessions: (SessionLite & { attendance_kind: string })[],
+  records: RecordLite[],
+  periodStart: string,
+  periodEnd: string,
+  kind: 'mass' | 'meeting',
+): number | null {
+  return attendancePct(youth, sessions.filter((s) => s.attendance_kind === kind), records, periodStart, periodEnd);
+}

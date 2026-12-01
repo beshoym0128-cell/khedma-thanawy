@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendancePct, levelFor, waNumber } from "@/lib/attendance";
+import { attendancePct, attendancePctByKind, levelFor, waNumber } from "@/lib/attendance";
 
 const sessions = [
   { id: "a", session_date: "2026-11-06" },
@@ -34,4 +34,17 @@ describe("attendance rules", () => {
   });
 
   it("converts Egyptian numbers for WhatsApp", () => expect(waNumber("0101 234 5678")).toBe("201012345678"));
+});
+
+describe('independent mass and meeting attendance', () => {
+  const y = { id: 'y', created_at: '2026-01-01' };
+  const days = [
+    { id: 'mass1', session_date: '2026-11-01', attendance_kind: 'mass' },
+    { id: 'mass2', session_date: '2026-11-02', attendance_kind: 'mass' },
+    { id: 'meeting1', session_date: '2026-11-01', attendance_kind: 'meeting' },
+  ];
+  const records = [{ session_id: 'mass1', youth_id: 'y', status: 'present' }, { session_id: 'meeting1', youth_id: 'y', status: 'present' }];
+  it('mass percentage is 50% independently of meeting records', () => expect(attendancePctByKind(y, days, records, '2026-11-01', '2026-11-30', 'mass')).toBe(50));
+  it('meeting percentage is 100% independently of mass records', () => expect(attendancePctByKind(y, days, records, '2026-11-01', '2026-11-30', 'meeting')).toBe(100));
+  it('returns null when no mass was held, not a meeting percentage', () => expect(attendancePctByKind(y, days.filter((s) => s.attendance_kind === 'meeting'), records, '2026-11-01', '2026-11-30', 'mass')).toBeNull());
 });

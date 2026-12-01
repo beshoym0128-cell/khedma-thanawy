@@ -32,6 +32,9 @@ use the editor.
 ## Project rules
 - Roles live in `user_roles`; coordinator/supervisor staff edits use the authorized atomic `edit_staff_profile` RPC, with no direct authenticated role writes, no own-role changes, and last-coordinator protection. Why: prevents partial changes and privilege escalation from editable profiles.
 - Youth edits share `EditYouth` and an allowlisted payload; staff edits share `EditStaff` and invalidate me/servants/youth caches. Why: preserves QR/attendance identity and keeps display names consistent.
-- Youth visibility is by `youth.servant_id`; QR door check-in goes through the `check_in_by_qr` RPC so any staff member can check anyone in without reading other groups. Why: strict RLS with fast door scanning.
-- Attendance % math and color thresholds live in `src/lib/attendance.ts` and are covered by `src/test/attendance.test.ts`. Why: one tested source for report rules.
+- Youth reads are stage-scoped by RLS and `canViewStage`; regular-servant edits remain assigned-youth-only; QR door check-in goes through the `check_in_by_qr` RPC so any staff member can check anyone in without reading other groups. Why: strict RLS with fast door scanning.
+- Mass and meeting percentages use independent session denominators via `attendancePctByKind`; attendance math and color thresholds live in `src/lib/attendance.ts` and are covered by `src/test/attendance.test.ts`. Why: one tested source for report rules.
 - Shared branding renders the ministry, church, and diocese from separate CDN asset pointers. Why: keeps uploaded identity consistent across entry, sign-in, and home views.
+
+- Reuse `AttendanceSummary` across reports and youth profiles, and the same percentage helper in yearly exports. Why: prevents divergent attendance totals.
+- Staff attendance is a coordinator-only management tab backed by session-scoped records and RLS. Why: supervisors and servants cannot record or read staff attendance.

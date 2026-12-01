@@ -31,10 +31,12 @@ export const meQuery = queryOptions({
   queryFn: async (): Promise<Me | null> => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return null;
-    const [{ data: p }, { data: roles }] = await Promise.all([
+    const [{ data: p, error: profileError }, { data: roles, error: rolesError }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", u.user.id),
     ]);
+    if (profileError) throw profileError;
+    if (rolesError) throw rolesError;
     return {
       id: u.user.id,
       email: u.user.email ?? null,
@@ -166,11 +168,12 @@ export const yearRecordsQuery = queryOptions({
 export const servantsQuery = queryOptions({
   queryKey: ["servants"],
   queryFn: async () => {
-    const [{ data: profiles, error }, { data: roles }] = await Promise.all([
+    const [{ data: profiles, error }, { data: roles, error: rolesError }] = await Promise.all([
       supabase.from("profiles").select("*").order("full_name"),
       supabase.from("user_roles").select("user_id, role"),
     ]);
     if (error) throw error;
+    if (rolesError) throw rolesError;
     return (profiles ?? []).map((p) => ({
       ...p,
       role: topRole((roles ?? []).filter((r) => r.user_id === p.id).map((r) => r.role)),

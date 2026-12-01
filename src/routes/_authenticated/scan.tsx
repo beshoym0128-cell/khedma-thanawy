@@ -38,7 +38,7 @@ function ScanPage() {
   const qc = useQueryClient();
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const lastRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
-  const sessionId = session?.id;
+  const sessionId = session?.is_open ? session.id : undefined;
 
   useEffect(() => {
     if (!running || !sessionId) return;
@@ -90,11 +90,11 @@ function ScanPage() {
               <div className="grid aspect-square place-items-center text-muted-foreground"><Camera className="size-16 opacity-40" /></div>
             )}
           </div>
-          <Button variant={running ? "secondary" : "hero"} size="lg" className="w-full" onClick={() => setRunning((r) => !r)}>
+          <Button variant={running ? "secondary" : "hero"} size="lg" className="w-full" disabled={!session.is_open && !running} onClick={() => setRunning((r) => !r)}>
             {running ? <><CameraOff className="size-5" /> إيقاف الكاميرا</> : <><Camera className="size-5" /> افتح الكاميرا</>}
           </Button>
           {fb && <FeedbackCard fb={fb} />}
-          <ManualCheckIn sessionId={session.id} />
+          <ManualCheckIn sessionId={session.id} open={session.is_open} />
         </>
       )}
     </div>
@@ -120,7 +120,7 @@ function FeedbackCard({ fb }: { fb: Feedback }) {
   );
 }
 
-function ManualCheckIn({ sessionId }: { sessionId: string }) {
+function ManualCheckIn({ sessionId, open }: { sessionId: string; open: boolean }) {
   const [q, setQ] = useState("");
   const { data: youth = [] } = useYouth();
   const { data: records = [] } = useQuery(sessionRecordsQuery(sessionId));
@@ -138,7 +138,7 @@ function ManualCheckIn({ sessionId }: { sessionId: string }) {
         return (
           <div key={y.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2">
             <div><p className="font-semibold">{y.full_name}</p><p className="text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p></div>
-            <Button size="sm" variant={present ? "success" : "outline"} onClick={() => set.mutate({ youthId: y.id, status: present ? null : "present" })}>
+            <Button size="sm" variant={present ? "success" : "outline"} disabled={!open || set.isPending} onClick={() => set.mutate({ youthId: y.id, status: present ? null : "present" })}>
               {present ? "حاضر ✓" : "سجّل حضور"}
             </Button>
           </div>

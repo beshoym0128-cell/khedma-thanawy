@@ -1,11 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Download, Phone, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { EditYouth } from "@/components/app/EditYouth";
-import { PctBadge } from "@/components/app/PctBadge";
+import { AttendanceSummary } from "@/components/app/AttendanceSummary";
+import { DeleteYouth } from "@/components/app/DeleteYouth";
+import { YouthAvatar } from "@/components/app/YouthAvatar";
 import { useYouth, yearRecordsQuery, yearSessionsQuery, type YouthRow } from "@/lib/queries";
 import { attendancePct, GRADE_LABEL, monthStart, todayISO, yearStart } from "@/lib/attendance";
 
@@ -41,6 +43,7 @@ async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
 }
 
 function YouthPage() {
+  const navigate = useNavigate();
   const { id } = Route.useParams();
   const { data: youth = [], isLoading } = useYouth();
   const { data: sessions = [] } = useQuery(yearSessionsQuery);
@@ -76,11 +79,9 @@ function YouthPage() {
       <div>
         <div className="flex items-start justify-between gap-3"><h1 className="min-w-0 break-words text-2xl font-black">{y.full_name}</h1><EditYouth youth={y} /></div>
         <p className="text-muted-foreground">{GRADE_LABEL[y.grade]}{y.servant ? ` • الخادم: ${y.servant.full_name}` : ""}</p>
-        <div className="mt-3 flex gap-2">
-          <PctBadge pct={attendancePct(y, sessions, records, monthStart(), todayISO())} label="الشهر" />
-          <PctBadge pct={attendancePct(y, sessions, records, yearStart(), todayISO())} label="السنة" />
-        </div>
+        <div className="mt-3"><AttendanceSummary youth={y} sessions={sessions} records={records} /></div>
       </div>
+      <YouthAvatar youth={y} large />
       <div className="grid grid-cols-2 gap-2 text-sm">
         {y.phone && <a href={`tel:${y.phone}`} className="flex items-center gap-2 rounded-xl bg-card p-3"><Phone className="size-4 text-primary" /><span dir="ltr">{y.phone}</span></a>}
         {y.parent_phone && <a href={`tel:${y.parent_phone}`} className="flex items-center gap-2 rounded-xl bg-card p-3"><Phone className="size-4 text-accent" />ولي الأمر</a>}
@@ -100,6 +101,12 @@ function YouthPage() {
         <p className="font-bold">ملاحظات الافتقاد</p>
         <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{y.notes || "لا توجد ملاحظات"}</p>
       </div>
+      <dl className="space-y-2 text-sm">
+        <div><dt className="font-bold">الرقم القومي</dt><dd className="text-muted-foreground" dir="ltr">{y.national_id || 'غير مسجل'}</dd></div>
+        <div><dt className="font-bold">أب الاعتراف</dt><dd className="text-muted-foreground">{y.confession_father || 'غير مسجل'}</dd></div>
+        <div><dt className="font-bold">العنوان</dt><dd className="break-words text-muted-foreground">{y.address || 'غير مسجل'}</dd></div>
+      </dl>
+      <DeleteYouth youth={y} onDeleted={() => { void navigate({ to: '/manage' }); }} />
     </div>
   );
 }

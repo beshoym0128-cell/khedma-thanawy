@@ -8,6 +8,9 @@ import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, GRADES, waNumber, type Grade } from "@/lib/attendance";
 import { cn } from "@/lib/utils";
+import { canViewStage } from "@/lib/ministry";
+import { DeleteYouth } from "@/components/app/DeleteYouth";
+import { YouthAvatar } from "@/components/app/YouthAvatar";
 import { EditYouth } from "@/components/app/EditYouth";
 
 export const Route = createFileRoute("/_authenticated/group")({
@@ -26,7 +29,7 @@ function GroupPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [grade, setGrade] = useState<Grade | "all">("all");
 
-  const mine = (me?.hasFullAccess ? youth : youth.filter((y) => y.servant_id === me?.id)).filter((y) => grade === "all" || y.grade === grade);
+  const mine = youth.filter((y) => canViewStage(me, y.grade)).filter((y) => grade === "all" || y.grade === grade);
   const statusOf = (id: string) => (records.find((r) => r.youth_id === id)?.status ?? "absent") as "present" | "absent" | "excused";
   const counts = { all: mine.length, present: mine.filter((y) => statusOf(y.id) === "present").length, absent: 0 };
   counts.absent = counts.all - counts.present;
@@ -41,17 +44,17 @@ function GroupPage() {
       {me?.hasFullAccess && (
         <div className="flex gap-2 overflow-x-auto">
           {(["all", ...GRADES] as const).map((g) => (
-            <button key={g} onClick={() => setGrade(g)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-sm", grade === g ? "bg-accent text-accent-foreground" : "bg-card text-muted-foreground")}>
+            <Button variant="ghost" key={g} onClick={() => setGrade(g)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-sm", grade === g ? "bg-accent text-accent-foreground" : "bg-card text-muted-foreground")}>
               {g === "all" ? "كل السنين" : GRADE_LABEL[g]}
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-card p-1">
         {tabs.map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} className={cn("rounded-xl py-2 text-sm font-semibold transition-colors", filter === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+          <Button variant="ghost" key={k} onClick={() => setFilter(k)} className={cn("rounded-xl py-2 text-sm font-semibold transition-colors", filter === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
             {l} <span className="tabular-nums opacity-70">({counts[k]})</span>
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -64,7 +67,7 @@ function GroupPage() {
             <li key={y.id} className="rounded-2xl bg-card p-3">
               <div className="flex items-center gap-3">
                 <Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary font-bold">{y.full_name.charAt(0)}</span>
+                  <YouthAvatar youth={y} />
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-bold">{y.full_name}</p>
                     <p className="text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}{me?.hasFullAccess && y.servant ? ` • ${y.servant.full_name}` : ""}</p>
@@ -73,7 +76,7 @@ function GroupPage() {
                 {st && <StatusChip status={st} />}
                 <ChevronLeft className="size-4 text-muted-foreground" />
               </div>
-              <div className="mt-3 flex justify-end"><EditYouth youth={y} /></div>
+              <div className="mt-3 flex flex-wrap justify-end gap-2"><EditYouth youth={y} /><DeleteYouth youth={y} /></div>
               {st && st !== "present" && (
                 <div className="mt-3 flex gap-2">
                   {phone ? (
@@ -83,9 +86,9 @@ function GroupPage() {
                     </>
                   ) : <p className="flex-1 text-xs text-muted-foreground">مفيش رقم مسجل</p>}
                   {st === "absent" ? (
-                    <Button size="sm" variant="outline" onClick={() => set.mutate({ youthId: y.id, status: "excused" })}>معتذر</Button>
+                    <Button size="sm" variant="outline" disabled={!session?.is_open || set.isPending} onClick={() => set.mutate({ youthId: y.id, status: "excused" })}>معتذر</Button>
                   ) : (
-                    <Button size="sm" variant="outline" onClick={() => set.mutate({ youthId: y.id, status: null })}>إلغاء العذر</Button>
+                    <Button size="sm" variant="outline" disabled={!session?.is_open || set.isPending} onClick={() => set.mutate({ youthId: y.id, status: null })}>إلغاء العذر</Button>
                   )}
                 </div>
               )}

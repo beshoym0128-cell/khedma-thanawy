@@ -1,5 +1,5 @@
 import type { YouthRow } from './queries';
-import { GRADE_LABEL } from './attendance';
+import { attendancePctByKind, GRADE_LABEL, todayISO } from './attendance';
 import { KIND_LABEL } from './ministry';
 
 export type ExportSession = { id: string; session_date: string; title: string; attendance_kind: string; is_open: boolean };
@@ -22,11 +22,16 @@ export async function createYearWorkbook(year: number, youth: YouthRow[], sessio
     return sheet;
   };
   const people = addSheet('بيانات الشباب', YOUTH_HEADERS);
-  youth.forEach((y) => people.addRow(youthExportValues(y)));
+  const annual = sessions.filter((s) => s.session_date.startsWith(`${year}-`));
+  const end = `${year}-12-31` < todayISO() ? `${year}-12-31` : todayISO();
+  const summary = addSheet(`نسب الحضور ${year}`, [...YOUTH_HEADERS, 'نسبة الاجتماع السنوية %', 'نسبة القداس السنوية %']);
+  youth.forEach((y) => {
+    people.addRow(youthExportValues(y));
+    summary.addRow([...youthExportValues(y), attendancePctByKind(y, annual, records, `${year}-01-01`, end, 'meeting'), attendancePctByKind(y, annual, records, `${year}-01-01`, end, 'mass')]);
+  });
   const attendance = addSheet(`حضور ${year}`, [...YOUTH_HEADERS, 'التاريخ', 'نوع الحضور', 'اسم اليوم', 'الحالة', 'طريقة التسجيل', 'وقت التسجيل', 'معرف المسجل']);
   const recordMap = new Map(records.map((r) => [`${r.session_id}:${r.youth_id}`, r]));
-  const annual = sessions.filter((s) => s.session_date.startsWith(`${year}-`));
-  for (const y of youth) for (const session of annual) {
+  for (const y of youth) for (const session of annual.filter((s) => s.session_date <= end)) {
     const r = recordMap.get(`${session.id}:${y.id}`);
     if (!r && session.session_date < y.created_at.slice(0, 10)) continue;
     attendance.addRow([...youthExportValues(y), session.session_date, session.attendance_kind === 'mass' ? KIND_LABEL.mass : KIND_LABEL.meeting, session.title,
@@ -36,7 +41,7 @@ export async function createYearWorkbook(year: number, youth: YouthRow[], sessio
   annual.forEach((s) => days.addRow([s.id, s.session_date, s.attendance_kind === 'mass' ? KIND_LABEL.mass : KIND_LABEL.meeting, s.title, s.is_open ? 'مفتوح' : 'مغلق']));
   for (const sheet of book.worksheets) sheet.eachRow((row, index) => {
     if (index > 1) row.font = { name: 'Arial', size: 11 };
-    row.eachCell({ includeEmpty: true }, (cell) => { cell.alignment = { horizontal: 'right', vertical: 'top', wrapText: true }; cell.numFmt = '@'; });
+    row.eachCell({ includeEmpty: true }, (cell) => { cell.alignment = { horizontal: 'right', vertical: 'top', wrapText: true }; cell.numFmt = typeof cell.value === 'number' ? '0' : '@'; });
   });
   return book;
 }
