@@ -24,6 +24,7 @@ export type Database = {
           timestamp: string
           youth_id: string
         }
+        ComputedFields: never
         Insert: {
           check_in_method?: Database["public"]["Enums"]["check_in_method"]
           id?: string
@@ -76,6 +77,7 @@ export type Database = {
           session_date: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           attendance_kind?: string
           created_at?: string
@@ -114,6 +116,7 @@ export type Database = {
           phone: string | null
           stage: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_grade?: string
           created_at?: string
@@ -143,6 +146,7 @@ export type Database = {
           staff_id: string
           status: Database["public"]["Enums"]["attendance_status"]
         }
+        ComputedFields: never
         Insert: {
           id?: string
           recorded_at?: string
@@ -182,6 +186,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -211,6 +216,7 @@ export type Database = {
           qr_code_value: string
           servant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_date?: string | null
