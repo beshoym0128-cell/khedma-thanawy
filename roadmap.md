@@ -16,3 +16,9 @@
 - [x] Wire confirmed youth deletion and yearly export in management.
 - [x] Review role controls, database policies and coordinator flows on desktop/mobile.
 - [ ] Live servant/supervisor verification: blocked because creation of a temporary test account failed; role rules are covered by tests and database policy review.
+
+## Reports and account security update
+- [ ] Enforce admin-only global access and role/stage assignment; new accounts remain servants.
+- [ ] Shared Friday count/percentage and chronological history for youth and staff profiles.
+- [ ] Grouped stage reports with admin-only staff section and scoped Excel exports.
+- [ ] Verify tests and signed-in permission/report/export flows.
