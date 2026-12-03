@@ -1,5 +1,5 @@
 import type { YouthRow } from './queries';
-import { attendancePctByKind, GRADE_LABEL, todayISO } from './attendance';
+import { attendanceHistory, attendancePctByKind, attendanceStats, GRADE_LABEL, todayISO } from './attendance';
 import { KIND_LABEL } from './ministry';
 
 export type ExportSession = { id: string; session_date: string; title: string; attendance_kind: string; is_open: boolean };
@@ -8,7 +8,10 @@ export const YOUTH_HEADERS = ['معرف الشاب', 'الاسم بالكامل'
 export function youthExportValues(y: YouthRow) {
   return [y.id, y.full_name, GRADE_LABEL[y.grade], y.birth_date ?? '', y.national_id ?? '', y.confession_father ?? '', y.address ?? '', y.phone ?? '', y.parent_phone ?? '', y.servant?.full_name ?? '', y.servant_id ?? '', y.notes ?? '', y.qr_code_value, y.created_at, y.photo_path ?? ''];
 }
-export async function createYearWorkbook(year: number, youth: YouthRow[], sessions: ExportSession[], records: ExportRecord[]) {
+export type ExportStaff = { id: string; full_name: string; email: string | null; stage: string | null; created_at: string };
+export type ExportStaffRecord = { session_id: string; staff_id: string; status: string };
+const STATUS_AR: Record<string, string> = { present: 'حاضر', absent: 'غائب', excused: 'معتذر' };
+export async function createYearWorkbook(year: number, youth: YouthRow[], sessions: ExportSession[], records: ExportRecord[], staff: ExportStaff[] = [], staffRecords: ExportStaffRecord[] = []) {
   const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   book.creator = 'خدمة ثانوي';
@@ -24,11 +27,28 @@ export async function createYearWorkbook(year: number, youth: YouthRow[], sessio
   const people = addSheet('بيانات الشباب', YOUTH_HEADERS);
   const annual = sessions.filter((s) => s.session_date.startsWith(`${year}-`));
   const end = `${year}-12-31` < todayISO() ? `${year}-12-31` : todayISO();
-  const summary = addSheet(`نسب الحضور ${year}`, [...YOUTH_HEADERS, 'نسبة الاجتماع السنوية %', 'نسبة القداس السنوية %']);
+  const dates = [...new Set(annual.filter((s) => s.session_date <= end).map((s) => s.session_date))].sort();
+  const dateHeaders = dates.flatMap((d) => [`${d} قداس`, `${d} اجتماع`]);
+  const statHeaders = ['عدد جمع الاجتماع', 'من إجمالي الاجتماع', 'نسبة الاجتماع السنوية %', 'عدد جمع القداس', 'من إجمالي القداس', 'نسبة القداس السنوية %'];
+  const statValues = (p: { id: string; created_at: string }, recs: ExportRecord[] | { session_id: string; youth_id: string; status: string }[]) => {
+    const m = attendanceStats(p, annual, recs, `${year}-01-01`, end, 'meeting');
+    const q = attendanceStats(p, annual, recs, `${year}-01-01`, end, 'mass');
+    return [m.present, m.total, attendancePctByKind(p, annual, recs, `${year}-01-01`, end, 'meeting') ?? '', q.present, q.total, attendancePctByKind(p, annual, recs, `${year}-01-01`, end, 'mass') ?? ''];
+  };
+  const dateValues = (p: { id: string; created_at: string }, recs: { session_id: string; youth_id: string; status: string }[]) => {
+    const byDate = new Map(attendanceHistory(p, annual, recs, end).map((d) => [d.date, d]));
+    return dates.flatMap((d) => { const h = byDate.get(d); return [h?.mass ? STATUS_AR[h.mass] : '', h?.meeting ? STATUS_AR[h.meeting] : '']; });
+  };
+  const summary = addSheet(`نسب الحضور ${year}`, [...YOUTH_HEADERS, ...statHeaders, ...dateHeaders]);
   youth.forEach((y) => {
     people.addRow(youthExportValues(y));
-    summary.addRow([...youthExportValues(y), attendancePctByKind(y, annual, records, `${year}-01-01`, end, 'meeting'), attendancePctByKind(y, annual, records, `${year}-01-01`, end, 'mass')]);
+    summary.addRow([...youthExportValues(y), ...statValues(y, records), ...dateValues(y, records)]);
   });
+  if (staff.length) {
+    const recs = staffRecords.map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status }));
+    const sheet = addSheet(`حضور الخدام ${year}`, ['معرف الخادم', 'الاسم', 'البريد', 'المرحلة', ...statHeaders, ...dateHeaders]);
+    staff.forEach((p) => sheet.addRow([p.id, p.full_name, p.email ?? '', p.stage ? GRADE_LABEL[p.stage as keyof typeof GRADE_LABEL] ?? '' : '', ...statValues(p, recs), ...dateValues(p, recs)]));
+  }
   const attendance = addSheet(`حضور ${year}`, [...YOUTH_HEADERS, 'التاريخ', 'نوع الحضور', 'اسم اليوم', 'الحالة', 'طريقة التسجيل', 'وقت التسجيل', 'معرف المسجل']);
   const recordMap = new Map(records.map((r) => [`${r.session_id}:${r.youth_id}`, r]));
   for (const y of youth) for (const session of annual.filter((s) => s.session_date <= end)) {

@@ -22,3 +22,4 @@
 - [ ] Shared Friday count/percentage and chronological history for youth and staff profiles.
 - [ ] Grouped stage reports with admin-only staff section and scoped Excel exports.
 - [ ] Verify tests and signed-in permission/report/export flows.
+- [ ] Search box in every list section (group, manage youth/staff, reports, birthdays, staff attendance).

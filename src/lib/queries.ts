@@ -21,7 +21,7 @@ export interface Me {
   assigned_grade: string;
   stage: string | null;
   isAdmin: boolean;
-  /** admin or supervisor: sees all grades */
+  /** admin only: sees all grades and staff data */
   hasFullAccess: boolean;
   role: Role;
 }
@@ -45,7 +45,7 @@ export const meQuery = queryOptions({
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
       isAdmin: !!roles?.some((r) => r.role === "admin"),
-      hasFullAccess: !!roles?.some((r) => r.role === "admin" || r.role === "supervisor"),
+      hasFullAccess: !!roles?.some((r) => r.role === "admin"),
       role: topRole((roles ?? []).map((r) => r.role)),
     };
   },
@@ -206,3 +206,18 @@ export function useSetAttendance(sessionId: string | undefined) {
     onError: (e: Error) => toast.error(e.message),
   });
 }
+
+/** Admin-only (RLS): staff attendance this year, shaped like youth records with youth_id = staff id. */
+export const staffYearRecordsQuery = queryOptions({
+  queryKey: ["staff-attendance", "year"],
+  queryFn: async () => {
+    const all: { session_id: string; youth_id: string; status: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("staff_attendance_records").select("session_id, staff_id, status, attendance_sessions!inner(session_date)").gte("attendance_sessions.session_date", yearStart()).order("id").range(from, from + 999);
+      if (error) throw error;
+      all.push(...(data ?? []).map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status })));
+      if (!data || data.length < 1000) break;
+    }
+    return all;
+  },
+});

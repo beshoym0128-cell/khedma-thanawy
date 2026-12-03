@@ -75,3 +75,40 @@ export function attendancePctByKind(
 ): number | null {
   return attendancePct(youth, sessions.filter((s) => s.attendance_kind === kind), records, periodStart, periodEnd);
 }
+
+export interface AttendanceStats { present: number; total: number; pct: number | null }
+type KindSession = SessionLite & { attendance_kind: string };
+
+/** Present count and percentage over sessions of one kind since the person joined. */
+export function attendanceStats(person: { id: string; created_at: string }, sessions: KindSession[], records: RecordLite[], periodStart: string, periodEnd: string, kind: 'mass' | 'meeting'): AttendanceStats {
+  const joined = person.created_at.slice(0, 10);
+  const from = joined > periodStart ? joined : periodStart;
+  const eligible = sessions.filter((s) => s.attendance_kind === kind && s.session_date >= from && s.session_date <= periodEnd);
+  const ids = new Set(eligible.map((s) => s.id));
+  const present = new Set(records.filter((r) => r.youth_id === person.id && r.status === 'present' && ids.has(r.session_id)).map((r) => r.session_id)).size;
+  return { present, total: eligible.length, pct: eligible.length ? Math.round((present / eligible.length) * 100) : null };
+}
+
+export function formatStats(s: AttendanceStats) {
+  return s.pct === null ? '—' : `${s.present} ${s.present >= 3 && s.present <= 10 ? 'جمع' : 'جمعة'} (${s.pct}%)`;
+}
+
+export type DayStatus = 'present' | 'absent' | 'excused' | null;
+export interface HistoryDay { date: string; mass: DayStatus; meeting: DayStatus }
+
+/** One row per recorded date (newest first); null when that kind had no session that day. */
+export function attendanceHistory(person: { id: string; created_at: string }, sessions: KindSession[], records: RecordLite[], periodEnd: string): HistoryDay[] {
+  const joined = person.created_at.slice(0, 10);
+  const byDate = new Map<string, HistoryDay>();
+  const status = new Map(records.filter((r) => r.youth_id === person.id).map((r) => [r.session_id, r.status]));
+  for (const s of sessions) {
+    if (s.session_date > periodEnd) continue;
+    const st = status.get(s.id);
+    if (!st && s.session_date < joined) continue;
+    const day = byDate.get(s.session_date) ?? { date: s.session_date, mass: null, meeting: null };
+    const value: DayStatus = st === 'present' ? 'present' : st === 'excused' ? 'excused' : 'absent';
+    if (s.attendance_kind === 'mass') day.mass = value; else day.meeting = value;
+    byDate.set(s.session_date, day);
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}

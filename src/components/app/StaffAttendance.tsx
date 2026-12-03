@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { SearchBox, matchesSearch } from './SearchBox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,6 +18,7 @@ function AdminStaffAttendance() {
   const { data: session } = useTodaySession();
   const { data: servants = [] } = useQuery(servantsQuery);
   const qc = useQueryClient();
+  const [q, setQ] = useState('');
   const { data: records = [], error: recordsError, isPending: loadingRecords } = useQuery({ queryKey: ['staff-attendance', session?.id], enabled: !!session?.id,
     queryFn: async () => {
       if (!session) return [];
@@ -36,7 +39,8 @@ function AdminStaffAttendance() {
   return <div className="space-y-3"><SessionBanner />
     <p className="text-sm text-muted-foreground">حاضر: {session ? present : "—"} • غائب: {session ? servants.length - present - excused : "—"} • معتذر: {session ? excused : "—"}</p>
     {recordsError && <p role="alert" className="text-sm text-destructive">تعذر تحميل سجلات حضور الخدام</p>}
-    {servants.map((s) => { const status = records.find((r) => r.staff_id === s.id)?.status ?? 'absent'; return <div key={s.id} className="space-y-3 rounded-lg bg-card p-3">
+    <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم…" />
+    {servants.filter((s) => matchesSearch(q, s.full_name, s.email)).map((s) => { const status = records.find((r) => r.staff_id === s.id)?.status ?? 'absent'; return <div key={s.id} className="space-y-3 rounded-lg bg-card p-3">
       <div><p className="font-bold">{s.full_name}</p><p className="text-xs text-muted-foreground">{s.stage ? GRADE_LABEL[s.stage as Grade] : 'المرحلة غير محددة'}</p></div>
       <div className="grid grid-cols-3 gap-2">{(['present', 'absent', 'excused'] as const).map((value) => <Button key={value} size="sm" variant={status === value ? 'default' : 'outline'} disabled={!session?.is_open || save.isPending || loadingRecords || !!recordsError} aria-pressed={status === value} onClick={() => save.mutate({ staffId: s.id, status: value })}>{value === 'present' ? 'حاضر' : value === 'absent' ? 'غائب' : 'معتذر'}</Button>)}</div>
     </div>; })}

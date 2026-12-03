@@ -20,6 +20,7 @@ import { StaffAttendance } from "@/components/app/StaffAttendance";
 import { YouthFields } from "@/components/app/YouthFields";
 import { youthForm, youthUpdate } from "@/lib/editing";
 import { uploadYouthPhoto } from "@/lib/youth-photos";
+import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 
 export const Route = createFileRoute("/_authenticated/manage")({
@@ -32,12 +33,11 @@ const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 
 function ManagePage() {
   const { data: me } = useMe();
   if (!me) return <p className="text-muted-foreground">جاري التحميل…</p>;
-  if (!me.hasFullAccess) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة والمشرفين بس.</p>;
+  if (!me.hasFullAccess) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة بس.</p>;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
-      <YearExport />
-      <Tabs defaultValue="youth">
+            <Tabs defaultValue="youth">
         <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger>{me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}</TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
         <TabsContent value="servants"><ServantsAdmin /></TabsContent>
@@ -52,6 +52,8 @@ function YouthAdmin() {
   const { data: servants = [] } = useQuery(servantsQuery);
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["youth"] });
+  const [q, setQ] = useState("");
+  const shown = youth.filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone, y.national_id));
 
   async function assign(id: string, servant_id: string) {
     const { error } = await supabase.from("youth").update({ servant_id: servant_id || null }).eq("id", id);
@@ -64,9 +66,10 @@ function YouthAdmin() {
         <AddYouth servants={servants} onDone={refresh} />
         <ImportYouth servants={servants} onDone={refresh} />
       </div>
-      <p className="text-sm text-muted-foreground">{youth.length} شاب</p>
+      <SearchBox value={q} onChange={setQ} placeholder="ابحث بالاسم أو الموبايل أو الرقم القومي…" />
+      <p className="text-sm text-muted-foreground">{shown.length} شاب</p>
       <ul className="space-y-2">
-        {youth.map((y) => (
+        {shown.map((y) => (
           <li key={y.id} className="rounded-2xl bg-card p-3">
             <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 items-center gap-2 break-words font-bold"><YouthAvatar youth={y} />{y.full_name}</Link><EditYouth youth={y} /></div>
             <p className="mb-2 text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p>
@@ -154,9 +157,12 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
 }
 
 function ServantsAdmin() {
-  const { data: servants = [] } = useQuery(servantsQuery);
+  const { data: all = [] } = useQuery(servantsQuery);
+  const [q, setQ] = useState("");
+  const servants = all.filter((s) => matchesSearch(q, s.full_name, s.email, s.phone));
   return (
     <div className="space-y-2 pt-2">
+      <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم أو البريد…" />
       <p className="text-sm text-muted-foreground">الخدام بيسجلوا حساب من صفحة الدخول، وبعدها توزع عليهم الشباب من تبويب الشباب.</p>
       {servants.map((s) => (
         <div key={s.id} className="rounded-2xl bg-card p-3">

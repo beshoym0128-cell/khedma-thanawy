@@ -1,3 +1,4 @@
+import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -28,8 +29,9 @@ function GroupPage() {
   const set = useSetAttendance(session?.id);
   const [filter, setFilter] = useState<Filter>("all");
   const [grade, setGrade] = useState<Grade | "all">("all");
+  const [q, setQ] = useState("");
 
-  const mine = youth.filter((y) => canViewStage(me, y.grade)).filter((y) => grade === "all" || y.grade === grade);
+  const mine = youth.filter((y) => canViewStage(me, y.grade)).filter((y) => grade === "all" || y.grade === grade).filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone));
   const statusOf = (id: string) => (records.find((r) => r.youth_id === id)?.status ?? "absent") as "present" | "absent" | "excused";
   const counts = { all: mine.length, present: mine.filter((y) => statusOf(y.id) === "present").length, absent: 0 };
   counts.absent = counts.all - counts.present;
@@ -41,6 +43,7 @@ function GroupPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-black">{me?.hasFullAccess ? "كل الشباب" : "مجموعتي"}</h1>
       <SessionBanner />
+      <SearchBox value={q} onChange={setQ} />
       {me?.hasFullAccess && (
         <div className="flex gap-2 overflow-x-auto">
           {(["all", ...GRADES] as const).map((g) => (

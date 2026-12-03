@@ -13,8 +13,16 @@ describe('yearly export rules', () => {
   it('exports independent 100% meeting and 50% mass values as numbers', async () => {
     const book = await createYearWorkbook(2025, [youth], sessions, records);
     const sheet = book.getWorksheet('نسب الحضور 2025');
-    expect(sheet?.getRow(2).getCell(16).value).toBe(100);
-    expect(sheet?.getRow(2).getCell(17).value).toBe(50);
+    expect(sheet?.getRow(2).getCell(18).value).toBe(100);
+    expect(sheet?.getRow(2).getCell(21).value).toBe(50);
+  });
+  it('exports Friday counts and per-date status columns', async () => {
+    const sheet = (await createYearWorkbook(2025, [youth], sessions, records)).getWorksheet('نسب الحضور 2025');
+    expect(sheet?.getRow(2).getCell(19).value).toBe(1);
+    expect(sheet?.getRow(2).getCell(20).value).toBe(2);
+    expect(sheet?.getRow(1).getCell(22).value).toBe('2025-01-01 قداس');
+    expect(sheet?.getRow(2).getCell(24).value).toBe('غائب');
+    expect(sheet?.getRow(2).getCell(3).value).toBe('أولى ثانوي');
   });
   it('preserves the complete national ID and youth details', async () => {
     const book = await createYearWorkbook(2025, [youth], sessions, records);

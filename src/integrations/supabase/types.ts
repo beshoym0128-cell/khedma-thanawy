@@ -286,6 +286,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      my_stage: { Args: Record<PropertyKey, never>; Returns: string }
       open_attendance_session: {
         Args: { _date: string; _kind: string; _title: string }
         Returns: {

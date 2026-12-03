@@ -5,11 +5,11 @@ import { ArrowRight, Download, Phone, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { EditYouth } from "@/components/app/EditYouth";
-import { AttendanceSummary } from "@/components/app/AttendanceSummary";
+import { AttendanceHistory, AttendanceSummary } from "@/components/app/AttendanceSummary";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 import { useYouth, yearRecordsQuery, yearSessionsQuery, type YouthRow } from "@/lib/queries";
-import { attendancePct, GRADE_LABEL, monthStart, todayISO, yearStart } from "@/lib/attendance";
+import { GRADE_LABEL } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
   head: () => ({ meta: [{ title: "ملف الشاب — خدمة ثانوي" }, { name: "description", content: "بيانات الشاب وكارت الـ QR" }, { property: "og:title", content: "ملف الشاب — خدمة ثانوي" }, { property: "og:description", content: "بيانات الشاب وتعديلها وكارت الحضور" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -81,6 +81,7 @@ function YouthPage() {
         <p className="text-muted-foreground">{GRADE_LABEL[y.grade]}{y.servant ? ` • الخادم: ${y.servant.full_name}` : ""}</p>
         <div className="mt-3"><AttendanceSummary youth={y} sessions={sessions} records={records} /></div>
       </div>
+      <AttendanceHistory person={y} sessions={sessions} records={records} />
       <YouthAvatar youth={y} large />
       <div className="grid grid-cols-2 gap-2 text-sm">
         {y.phone && <a href={`tel:${y.phone}`} className="flex items-center gap-2 rounded-xl bg-card p-3"><Phone className="size-4 text-primary" /><span dir="ltr">{y.phone}</span></a>}
