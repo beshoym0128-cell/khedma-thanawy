@@ -112,3 +112,14 @@ export function attendanceHistory(person: { id: string; created_at: string }, se
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+/** Build once per response so each person's calculations scan only their own records. */
+export function indexAttendanceRecords<T extends RecordLite>(records: T[]): Map<string, T[]> {
+  const result = new Map<string, T[]>();
+  for (const r of records) {
+    const list = result.get(r.youth_id) ?? [];
+    list.push(r);
+    result.set(r.youth_id, list);
+  }
+  return result;
+}

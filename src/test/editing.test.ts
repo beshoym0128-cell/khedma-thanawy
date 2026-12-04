@@ -7,9 +7,13 @@ const me = (role: Me["role"], id = "servant-1"): Me => ({ id, role, full_name: "
 
 describe("Youth editing", () => {
   it("allows the coordinator to edit any youth", () => expect(canEditYouth(me("admin", "other"), youth)).toBe(true));
-  it("supervisors no longer edit other groups; only the admin has global access", () => expect(canEditYouth(me("supervisor", "other"), youth)).toBe(false));
+  it("supervisors no longer edit other groups; only the admin has global access", () => expect(canEditYouth({ ...me("supervisor", "other"), stage: "2nd" }, youth)).toBe(false));
   it("allows servants to edit their assigned youth", () => expect(canEditYouth(me("servant"), youth)).toBe(true));
-  it("denies servants access to another group", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(false));
+  it("servants manage youth in their stage even when assigned to another servant", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(true));
+  it("denies another stage and unassigned accounts", () => {
+    expect(canEditYouth({ ...me("servant"), stage: "2nd" }, youth)).toBe(false);
+    expect(canEditYouth({ ...me("servant"), stage: null }, youth)).toBe(false);
+  });
   it("denies signed-out editing", () => expect(canEditYouth(null, youth)).toBe(false));
   it("prefills all existing editable values", () => expect(youthForm(youth)).toEqual({ full_name: "مينا", phone: "010", parent_phone: "011", grade: "1st", servant_id: "servant-1", notes: "ملاحظة", birth_date: "2009-12-01", national_id: "", confession_father: "", address: "", photo_path: "" }));
   it("updates all requested fields without QR or identity changes", () => {

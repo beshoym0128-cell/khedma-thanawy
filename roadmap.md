@@ -23,3 +23,8 @@
 - [ ] Grouped stage reports with admin-only staff section and scoped Excel exports.
 - [ ] Verify tests and signed-in permission/report/export flows.
 - [ ] Search box in every list section (group, manage youth/staff, reports, birthdays, staff attendance).
+
+## Completion and lightweight app
+- [ ] Finish profile links, stage edit rules and safe staff visibility.
+- [ ] Reduce repeated requests and attendance recalculation; lazy-load heavy QR/export tools.
+- [ ] Verify real admin/servant flows, search, export and mobile layout.

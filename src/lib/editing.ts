@@ -2,8 +2,8 @@ import type { Me, Role, YouthRow } from "./queries";
 import type { Grade } from "./attendance";
 import { normalizeNationalId } from "./ministry";
 
-export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "servant_id">) {
-  return !!me && (me.hasFullAccess || youth.servant_id === me.id);
+export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "grade">) {
+  return !!me && (me.isAdmin || me.stage === youth.grade);
 }
 
 export type YouthForm = {

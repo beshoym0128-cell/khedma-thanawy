@@ -305,6 +305,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      youth_servant_names: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          youth_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "servant" | "supervisor"

@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { collectRows } from "./query-paging";
 import { todayISO, yearStart, type Grade } from "./attendance";
 import { toast } from "sonner";
 import { useSessionSelection } from "./session-selection";
@@ -7,6 +8,7 @@ import { canRecordAttendance, type AttendanceKind } from "./ministry";
 
 export type Role = "admin" | "supervisor" | "servant";
 export const ROLE_LABEL: Record<Role, string> = { admin: "أمين الخدمة", supervisor: "مشرف عام", servant: "خادم" };
+export function hasGlobalAccess(roles: string[]) { return roles.includes("admin"); }
 export function topRole(roles: string[]): Role {
   if (roles.includes("admin")) return "admin";
   if (roles.includes("supervisor")) return "supervisor";
@@ -45,7 +47,7 @@ export const meQuery = queryOptions({
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
       isAdmin: !!roles?.some((r) => r.role === "admin"),
-      hasFullAccess: !!roles?.some((r) => r.role === "admin"),
+      hasFullAccess: hasGlobalAccess((roles ?? []).map((r) => r.role)),
       role: topRole((roles ?? []).map((r) => r.role)),
     };
   },
@@ -80,6 +82,15 @@ export const youthQuery = queryOptions({
       rows.push(...(data ?? []) as unknown as YouthRow[]);
       if (!data || data.length < 1000) break;
     }
+    // Non-admin callers cannot read other staff profiles. Resolve assigned display names only.
+    if (rows.some((y) => y.servant_id && !y.servant)) {
+      const names = await collectRows((from, to) => supabase.rpc("youth_servant_names").order("youth_id").range(from, to));
+      const byYouth = new Map(names.map((n) => [n.youth_id, n.full_name]));
+      for (const y of rows) {
+        const name = byYouth.get(y.id);
+        if (!y.servant && name) y.servant = { full_name: name };
+      }
+    }
     return rows;
   },
 });
@@ -87,7 +98,8 @@ export const useYouth = () => useQuery(youthQuery);
 
 export const selectedSessionQuery = (date: string, kind: AttendanceKind) => queryOptions({
   queryKey: ["session", date, kind],
-  refetchInterval: 10000,
+  staleTime: 10_000,
+  refetchInterval: 30_000,
   queryFn: async () => {
     const { data, error } = await supabase.from("attendance_sessions").select("*").eq("session_date", date).eq("attendance_kind", kind).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) throw error;
@@ -155,6 +167,7 @@ export const yearRecordsQuery = queryOptions({
         .from("attendance_records")
         .select("session_id, youth_id, status, attendance_sessions!inner(session_date)")
         .gte("attendance_sessions.session_date", yearStart())
+        .lte("attendance_sessions.session_date", todayISO())
         .order("id")
         .range(from, from + 999);
       if (error) throw error;
@@ -168,15 +181,15 @@ export const yearRecordsQuery = queryOptions({
 export const servantsQuery = queryOptions({
   queryKey: ["servants"],
   queryFn: async () => {
-    const [{ data: profiles, error }, { data: roles, error: rolesError }] = await Promise.all([
-      supabase.from("profiles").select("*").order("full_name"),
-      supabase.from("user_roles").select("user_id, role"),
+    const [profiles, roles] = await Promise.all([
+      collectRows((from, to) => supabase.from("profiles").select("*").order("full_name").order("id").range(from, to)),
+      collectRows((from, to) => supabase.from("user_roles").select("user_id, role").order("id").range(from, to)),
     ]);
-    if (error) throw error;
-    if (rolesError) throw rolesError;
+    const byUser = new Map<string, string[]>();
+    for (const r of roles) { const list = byUser.get(r.user_id) ?? []; list.push(r.role); byUser.set(r.user_id, list); }
     return (profiles ?? []).map((p) => ({
       ...p,
-      role: topRole((roles ?? []).filter((r) => r.user_id === p.id).map((r) => r.role)),
+      role: topRole(byUser.get(p.id) ?? []),
     }));
   },
 });
@@ -219,5 +232,16 @@ export const staffYearRecordsQuery = queryOptions({
       if (!data || data.length < 1000) break;
     }
     return all;
+  },
+});
+
+export const personHistoryQuery = (id: string, staff = false) => queryOptions({
+  queryKey: [staff ? "staff-attendance" : "records", "history", id],
+  queryFn: async () => {
+    const sessions = await collectRows((from, to) => supabase.from("attendance_sessions").select("id, session_date, attendance_kind").lte("session_date", todayISO()).order("session_date", { ascending: false }).order("id").range(from, to));
+    const records = staff
+      ? (await collectRows((from, to) => supabase.from("staff_attendance_records").select("session_id, staff_id, status").eq("staff_id", id).order("id").range(from, to))).map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status }))
+      : await collectRows((from, to) => supabase.from("attendance_records").select("session_id, youth_id, status").eq("youth_id", id).order("id").range(from, to));
+    return { sessions, records };
   },
 });
