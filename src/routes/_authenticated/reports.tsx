@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AttendanceHistory, AttendanceSummary } from "@/components/app/AttendanceSummary";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
+import { PagedList } from "@/components/app/PagedList";
 import { YearExport } from "@/components/app/YearExport";
 import { Button } from "@/components/ui/button";
 import { canViewStage, type AttendanceKind } from "@/lib/ministry";
 import { servantsQuery, staffYearRecordsQuery, useMe, useYouth, yearRecordsQuery, yearSessionsQuery } from "@/lib/queries";
-import { attendanceStats, formatStats, GRADE_LABEL, GRADES, monthStart, todayISO, yearStart, type Grade } from "@/lib/attendance";
+import { indexAttendanceRecords, attendanceStats, formatStats, GRADE_LABEL, GRADES, monthStart, todayISO, yearStart, type Grade } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [{ title: "التقارير — خدمة ثانوي" }, { name: "description", content: "نسب وعدد أيام حضور القداس والاجتماع لكل مرحلة" }, { property: "og:title", content: "التقارير — خدمة ثانوي" }, { property: "og:description", content: "نسب وعدد أيام حضور القداس والاجتماع لكل مرحلة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -30,11 +31,12 @@ function ReportsPage() {
   const isAdmin = !!me?.isAdmin;
   const [q, setQ] = useState("");
 
+  const byPerson = useMemo(() => indexAttendanceRecords(records), [records]);
   const rows = useMemo(() => youth.filter((y) => canViewStage(me, y.grade) && matchesSearch(q, y.full_name, y.phone)).map((y) => ({
     y,
-    month: attendanceStats(y, sessions, records, monthStart(), today, kind),
-    year: attendanceStats(y, sessions, records, yearStart(), today, kind),
-  })).sort((a, b) => (a.month.pct ?? 101) - (b.month.pct ?? 101)), [youth, sessions, records, me, today, kind, q]);
+    month: attendanceStats(y, sessions, byPerson.get(y.id) ?? [], monthStart(), today, kind),
+    year: attendanceStats(y, sessions, byPerson.get(y.id) ?? [], yearStart(), today, kind),
+  })).sort((a, b) => (a.month.pct ?? 101) - (b.month.pct ?? 101)), [youth, sessions, byPerson, me, today, kind, q]);
 
   const visibleGrades = GRADES.filter((g) => isAdmin ? stage === "all" || stage === g : me?.stage === g);
 
@@ -58,10 +60,10 @@ function ReportsPage() {
             <h2 className="text-lg font-black">{GRADE_LABEL[g]} <span className="text-sm font-normal text-muted-foreground">({list.length})</span></h2>
             <p className="text-xs text-muted-foreground tabular-nums">متوسط الشهر {m ?? "—"}% • السنة {yr ?? "—"}%</p>
           </div>
-          <ul className="space-y-2">{list.map(({ y, year }) => <li key={y.id} className="space-y-3 rounded-2xl bg-card p-3">
-            <div className="flex items-start justify-between gap-2"><p className="font-bold">{y.full_name}</p><span className="text-xs tabular-nums text-muted-foreground">{formatStats(year)}</span></div>
-            <AttendanceSummary youth={y} sessions={sessions} records={records} />
-          </li>)}</ul>
+          <PagedList key={`${g}:${q}`} items={list}>{({ y, year }) => <li key={y.id} className="space-y-3 rounded-2xl bg-card p-3">
+            <div className="flex items-start justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="font-bold text-primary">{y.full_name}</Link><span className="text-xs tabular-nums text-muted-foreground">{formatStats(year)}</span></div>
+            <AttendanceSummary youth={y} sessions={sessions} records={byPerson.get(y.id) ?? []} />
+          </li>}</PagedList>
           {list.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">لا يوجد شباب في هذه المرحلة</p>}
         </section>;
       })}
@@ -81,10 +83,11 @@ function StaffSection({ kind, q }: { kind: AttendanceKind; q: string }) {
     <ul className="space-y-2">{staff.map((s) => {
       const year = attendanceStats(s, sessions, records, yearStart(), todayISO(), kind);
       return <li key={s.id} className="space-y-3 rounded-2xl bg-card p-3">
-        <button type="button" className="flex w-full items-start justify-between gap-2 text-start" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+        <Button variant="ghost" className="h-auto w-full items-start justify-between gap-2 whitespace-normal text-start" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
           <span><span className="block font-bold">{s.full_name || s.email}</span><span className="text-xs text-muted-foreground">{s.stage ? GRADE_LABEL[s.stage as Grade] : "بدون مرحلة"}</span></span>
           <span className="text-xs tabular-nums text-muted-foreground">{formatStats(year)}</span>
-        </button>
+        </Button>
+        <Link to="/staff/$id" params={{ id: s.id }} className="inline-block text-sm text-primary">فتح ملف الخادم</Link>
         {open === s.id && <><AttendanceSummary youth={s} sessions={sessions} records={records} /><AttendanceHistory person={s} sessions={sessions} records={records} /></>}
       </li>;
     })}</ul>

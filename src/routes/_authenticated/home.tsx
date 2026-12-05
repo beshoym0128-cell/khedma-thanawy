@@ -26,7 +26,8 @@ function HomePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const mine = youth.filter((y) => canViewStage(me, y.grade));
-  const present = mine.filter((y) => records.some((r) => r.youth_id === y.id && r.status === "present")).length;
+  const presentIds = new Set(records.filter((r) => r.status === "present").map((r) => r.youth_id));
+  const present = mine.filter((y) => presentIds.has(y.id)).length;
 
   async function signOut() {
     await qc.cancelQueries();

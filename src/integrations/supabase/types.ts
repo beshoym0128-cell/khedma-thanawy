@@ -287,6 +287,7 @@ export type Database = {
         Returns: boolean
       }
       my_stage: { Args: Record<PropertyKey, never>; Returns: string }
+      normalized_youth_name: { Args: { _name: string }; Returns: string }
       open_attendance_session: {
         Args: { _date: string; _kind: string; _title: string }
         Returns: {

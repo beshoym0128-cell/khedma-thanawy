@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditYouth, youthForm, youthUpdate, staffUpdate } from "@/lib/editing";
+import { canEditYouth, youthForm, youthUpdate, staffUpdate, findDuplicateYouthName } from "@/lib/editing";
 import type { Me, YouthRow } from "@/lib/queries";
 
 const youth: YouthRow = { id: "youth-1", full_name: "مينا", phone: "010", parent_phone: "011", grade: "1st", servant_id: "servant-1", qr_code_value: "existing-qr", notes: "ملاحظة", birth_date: "2009-12-01", created_at: "2026-01-01", servant: { full_name: "الخادم" } };
@@ -9,7 +9,7 @@ describe("Youth editing", () => {
   it("allows the coordinator to edit any youth", () => expect(canEditYouth(me("admin", "other"), youth)).toBe(true));
   it("supervisors no longer edit other groups; only the admin has global access", () => expect(canEditYouth({ ...me("supervisor", "other"), stage: "2nd" }, youth)).toBe(false));
   it("allows servants to edit their assigned youth", () => expect(canEditYouth(me("servant"), youth)).toBe(true));
-  it("servants manage youth in their stage even when assigned to another servant", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(true));
+  it("servants cannot edit another servant’s youth even in the same stage", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(false));
   it("denies another stage and unassigned accounts", () => {
     expect(canEditYouth({ ...me("servant"), stage: "2nd" }, youth)).toBe(false);
     expect(canEditYouth({ ...me("servant"), stage: null }, youth)).toBe(false);
@@ -41,5 +41,13 @@ describe("Staff editing payloads", () => {
   });
   it("staff management excludes own-role changes", () => {
     expect(staffUpdate(me("admin"), { id: "servant-1", role: "admin" }, form, false)).not.toHaveProperty("_role");
+  });
+});
+describe("unique youth names per stage", () => {
+  it("rejects the same name in one stage including spacing and diacritics", () => {
+    expect(findDuplicateYouthName([{full_name: "مينا عادل", grade: "1st"}, {full_name: " مِينَا  عادل ", grade: "1st"}])).toBe(" مِينَا  عادل ");
+  });
+  it("allows the same name in distinct stages", () => {
+    expect(findDuplicateYouthName([{full_name: "مينا عادل", grade: "1st"}, {full_name: "مينا عادل", grade: "2nd"}])).toBeNull();
   });
 });

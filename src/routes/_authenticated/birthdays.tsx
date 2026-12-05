@@ -18,9 +18,9 @@ function BirthdaysPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">أعياد الميلاد</h1>
-      <BirthdayCard />
-      <h2 className="font-bold">القادمة</h2>
       <SearchBox value={q} onChange={setQ} />
+      <BirthdayCard query={q} />
+      <h2 className="font-bold">القادمة</h2>
       {list.length === 0 ? <p className="text-sm text-muted-foreground">مفيش تواريخ ميلاد متسجلة.</p> : (
         <ul className="space-y-2">{list.map((y) => <BirthdayRow key={y.id} y={y} when={null} showGroup={!!me?.hasFullAccess} />)}</ul>
       )}

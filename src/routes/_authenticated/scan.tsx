@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, CameraOff, CheckCircle2, Search, XCircle, AlertCircle } from "lucide-react";
+import { Camera, CameraOff, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADE_LABEL, type Grade } from "@/lib/attendance";
@@ -125,14 +125,11 @@ function ManualCheckIn({ sessionId, open }: { sessionId: string; open: boolean }
   const { data: youth = [] } = useYouth();
   const { data: records = [] } = useQuery(sessionRecordsQuery(sessionId));
   const set = useSetAttendance(sessionId);
-  const list = q.trim() ? youth.filter((y) => y.full_name.includes(q.trim()) || y.phone?.includes(q.trim())) : [];
+  const list = q.trim() ? youth.filter((y) => matchesSearch(q, y.full_name, y.phone)) : [];
   return (
     <div className="space-y-3 rounded-2xl bg-card p-4">
       <p className="font-bold">نسي الكارت؟ سجّل يدوي</p>
-      <div className="relative">
-        <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pr-9" placeholder="ابحث بالاسم أو الموبايل" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+      <SearchBox value={q} onChange={setQ} />
       {list.slice(0, 15).map((y) => {
         const present = records.some((r) => r.youth_id === y.id && r.status === "present");
         return (

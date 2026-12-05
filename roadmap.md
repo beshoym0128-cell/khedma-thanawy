@@ -28,3 +28,6 @@
 - [ ] Finish profile links, stage edit rules and safe staff visibility.
 - [ ] Reduce repeated requests and attendance recalculation; lazy-load heavy QR/export tools.
 - [ ] Verify real admin/servant flows, search, export and mobile layout.
+
+- [ ] Correction: servant edits only assigned youth within their stage.
+- [ ] Prevent duplicate youth names within one stage, including imports and concurrent saves.

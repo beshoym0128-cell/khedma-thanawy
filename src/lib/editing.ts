@@ -2,8 +2,8 @@ import type { Me, Role, YouthRow } from "./queries";
 import type { Grade } from "./attendance";
 import { normalizeNationalId } from "./ministry";
 
-export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "grade">) {
-  return !!me && (me.isAdmin || me.stage === youth.grade);
+export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "grade" | "servant_id">) {
+  return !!me && (me.isAdmin || (me.stage === youth.grade && youth.servant_id === me.id));
 }
 
 export type YouthForm = {
@@ -30,4 +30,16 @@ export function staffUpdate(me: Me, staff: { id: string; role: Role }, form: { n
   return { _id: staff.id, _full_name: form.name.trim(),
     ...(manage ? { _assigned_grade: form.grade } : {}),
     ...(manage && staff.id !== me.id && form.role !== staff.role ? { _role: form.role } : {}) };
+}
+export function normalizedYouthName(name: string) {
+  return name.replace(/[ـًٌٍَُِّْ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+export function findDuplicateYouthName(rows: { full_name: string; grade: Grade }[]): string | null {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = `${row.grade}:${normalizedYouthName(row.full_name)}`;
+    if (seen.has(key)) return row.full_name;
+    seen.add(key);
+  }
+  return null;
 }

@@ -12,6 +12,6 @@ export function YouthAvatar({ youth, large = false }: { youth: { id: string; ful
       return data.signedUrl;
     }, refetchInterval: 240000 });
   return <span className={cn('grid shrink-0 place-items-center overflow-hidden rounded-full bg-secondary font-bold', large ? 'size-24 text-3xl' : 'size-11')}>
-    {url ? <img src={url} alt={youth.full_name} className="size-full object-cover" /> : youth.full_name.charAt(0)}
+    {url ? <img src={url} alt={youth.full_name} loading="lazy" decoding="async" className="size-full object-cover" /> : youth.full_name.charAt(0)}
   </span>;
 }

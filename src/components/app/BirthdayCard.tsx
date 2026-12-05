@@ -2,10 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Bell, Cake } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { SearchBox, matchesSearch } from "./SearchBox";
 import { BirthdayRow, useBirthdayAlerts } from "./BirthdayList";
 
-export function BirthdayCard() {
-  const { me, alerts } = useBirthdayAlerts();
+export function BirthdayCard({ query }: { query?: string }) {
+  const { me, alerts: all } = useBirthdayAlerts();
+  const [localQuery, setLocalQuery] = useState("");
+  const q = query ?? localQuery;
+  const alerts = all.filter((a) => matchesSearch(q, a.y.full_name, a.y.phone));
   const [perm, setPerm] = useState<string>("granted");
   useEffect(() => { if (typeof Notification !== "undefined") setPerm(Notification.permission); }, []);
   return (
@@ -14,6 +18,7 @@ export function BirthdayCard() {
         <h2 className="flex items-center gap-2 font-black"><Cake className="size-5 text-accent" /> أعياد ميلاد الأسبوع</h2>
         <Link to="/birthdays" className="text-sm font-semibold text-primary">الكل</Link>
       </div>
+      {query === undefined && <SearchBox value={localQuery} onChange={setLocalQuery} />}
       {alerts.length === 0 ? (
         <p className="text-sm text-muted-foreground">لا توجد أعياد ميلاد هذا الأسبوع (السبت – الجمعة).</p>
       ) : (

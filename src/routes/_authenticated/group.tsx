@@ -1,6 +1,6 @@
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Phone, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { canViewStage } from "@/lib/ministry";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
+import { PagedList } from "@/components/app/PagedList";
 import { EditYouth } from "@/components/app/EditYouth";
 
 export const Route = createFileRoute("/_authenticated/group")({
@@ -32,7 +33,8 @@ function GroupPage() {
   const [q, setQ] = useState("");
 
   const mine = youth.filter((y) => canViewStage(me, y.grade)).filter((y) => grade === "all" || y.grade === grade).filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone));
-  const statusOf = (id: string) => (records.find((r) => r.youth_id === id)?.status ?? "absent") as "present" | "absent" | "excused";
+  const byYouth = useMemo(() => new Map(records.map((r) => [r.youth_id, r.status])), [records]);
+  const statusOf = (id: string) => (byYouth.get(id) ?? "absent") as "present" | "absent" | "excused";
   const counts = { all: mine.length, present: mine.filter((y) => statusOf(y.id) === "present").length, absent: 0 };
   counts.absent = counts.all - counts.present;
   const list = mine.filter((y) => filter === "all" || (filter === "present" ? statusOf(y.id) === "present" : statusOf(y.id) !== "present"));
@@ -61,8 +63,7 @@ function GroupPage() {
         ))}
       </div>
 
-      <ul className="space-y-2">
-        {list.map((y) => {
+      <PagedList key={`${q}:${grade}:${filter}`} items={list}>{(y) => {
           const st = session ? statusOf(y.id) : null;
           const phone = y.phone || y.parent_phone;
           const msg = encodeURIComponent(`سلام ونعمة يا ${y.full_name.split(" ")[0]} 🙏 وحشتنا النهارده في ${session?.title ?? "الاجتماع"}، طمنا عليك؟`);
@@ -97,9 +98,8 @@ function GroupPage() {
               )}
             </li>
           );
-        })}
-        {list.length === 0 && <p className="py-8 text-center text-muted-foreground">مفيش حد هنا</p>}
-      </ul>
+        }}</PagedList>
+      {list.length === 0 && <p className="py-8 text-center text-muted-foreground">مفيش حد هنا</p>}
     </div>
   );
 }

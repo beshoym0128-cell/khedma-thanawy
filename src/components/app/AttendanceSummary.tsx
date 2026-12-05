@@ -1,9 +1,10 @@
+import { memo } from 'react';
 import { PctBadge } from './PctBadge';
 import { attendanceHistory, attendanceStats, formatStats, monthStart, todayISO, yearStart, type DayStatus, type RecordLite, type SessionLite } from '@/lib/attendance';
 
 type Sessions = (SessionLite & { attendance_kind: string })[];
 
-export function AttendanceSummary({ youth, sessions, records }: { youth: { id: string; created_at: string }; sessions: Sessions; records: RecordLite[] }) {
+export const AttendanceSummary = memo(function AttendanceSummary({ youth, sessions, records }: { youth: { id: string; created_at: string }; sessions: Sessions; records: RecordLite[] }) {
   const today = todayISO();
   return <div className="grid gap-3 sm:grid-cols-2">
     {(['meeting', 'mass'] as const).map((kind) => {
@@ -12,13 +13,13 @@ export function AttendanceSummary({ youth, sessions, records }: { youth: { id: s
       return <div key={kind} className="space-y-2">
         <p className="text-sm font-bold">{kind === 'mass' ? 'حضور القداس' : 'حضور الاجتماع/اليوم'}</p>
         <div className="flex flex-wrap gap-2">
-          <PctBadge pct={month.pct} label="الشهر" /><PctBadge pct={year.pct} label="السنة" />
+          <PctBadge pct={month.pct} label={`الشهر: ${month.present} جمع`} /><PctBadge pct={year.pct} label={`السنة: ${year.present} جمع`} />
         </div>
         <p className="text-xs text-muted-foreground tabular-nums">السنة: {formatStats(year)} من {year.total}</p>
       </div>;
     })}
   </div>;
-}
+});
 
 const mark = (s: DayStatus) => s === 'present' ? '✅ حاضر' : s === 'excused' ? '🟡 معتذر' : s === 'absent' ? '❌ غائب' : '—';
 

@@ -2,13 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Download, Phone, Share2 } from "lucide-react";
-import QRCode from "qrcode";
+
 import { Button } from "@/components/ui/button";
 import { EditYouth } from "@/components/app/EditYouth";
 import { AttendanceHistory, AttendanceSummary } from "@/components/app/AttendanceSummary";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
-import { useYouth, yearRecordsQuery, yearSessionsQuery, type YouthRow } from "@/lib/queries";
+import { useYouth, personHistoryQuery, type YouthRow } from "@/lib/queries";
 import { GRADE_LABEL } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
@@ -30,6 +30,7 @@ async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
   ctx.direction = "rtl"; ctx.textAlign = "center";
   ctx.fillStyle = c("--primary"); ctx.font = "800 48px Cairo";
   ctx.fillText("خدمة ثانوي", W / 2, 140);
+  const { default: QRCode } = await import("qrcode");
   const qr = await QRCode.toDataURL(y.qr_code_value, { width: 720, margin: 2, errorCorrectionLevel: "H" });
   const img = new Image(); img.src = qr; await img.decode();
   ctx.fillStyle = "#ffffff";
@@ -46,8 +47,9 @@ function YouthPage() {
   const navigate = useNavigate();
   const { id } = Route.useParams();
   const { data: youth = [], isLoading } = useYouth();
-  const { data: sessions = [] } = useQuery(yearSessionsQuery);
-  const { data: records = [] } = useQuery(yearRecordsQuery);
+  const { data: history, isPending: historyPending, error: historyError } = useQuery(personHistoryQuery(id));
+  const sessions = history?.sessions ?? [];
+  const records = history?.records ?? [];
   const y = youth.find((v) => v.id === id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => { if (y && canvasRef.current) void drawCard(canvasRef.current, y); }, [y]);
@@ -81,7 +83,7 @@ function YouthPage() {
         <p className="text-muted-foreground">{GRADE_LABEL[y.grade]}{y.servant ? ` • الخادم: ${y.servant.full_name}` : ""}</p>
         <div className="mt-3"><AttendanceSummary youth={y} sessions={sessions} records={records} /></div>
       </div>
-      <AttendanceHistory person={y} sessions={sessions} records={records} />
+      {historyPending ? <p className="text-muted-foreground">جاري تحميل سجل الحضور…</p> : historyError ? <p role="alert" className="text-destructive">تعذر تحميل الحضور</p> : <AttendanceHistory person={y} sessions={sessions} records={records} />}
       <YouthAvatar youth={y} large />
       <div className="grid grid-cols-2 gap-2 text-sm">
         {y.phone && <a href={`tel:${y.phone}`} className="flex items-center gap-2 rounded-xl bg-card p-3"><Phone className="size-4 text-primary" /><span dir="ltr">{y.phone}</span></a>}

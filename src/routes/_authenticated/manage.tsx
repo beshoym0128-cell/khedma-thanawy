@@ -15,10 +15,11 @@ import { GRADE_LABEL, GRADES, type Grade } from "@/lib/attendance";
 import { EditYouth } from "@/components/app/EditYouth";
 import { EditStaff } from "@/components/app/EditStaff";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
+import { PagedList } from "@/components/app/PagedList";
 import { YearExport } from "@/components/app/YearExport";
 import { StaffAttendance } from "@/components/app/StaffAttendance";
 import { YouthFields } from "@/components/app/YouthFields";
-import { youthForm, youthUpdate } from "@/lib/editing";
+import { findDuplicateYouthName, youthForm, youthUpdate } from "@/lib/editing";
 import { uploadYouthPhoto } from "@/lib/youth-photos";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
@@ -37,7 +38,8 @@ function ManagePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
-            <Tabs defaultValue="youth">
+      <YearExport />
+      <Tabs defaultValue="youth">
         <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger>{me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}</TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
         <TabsContent value="servants"><ServantsAdmin /></TabsContent>
@@ -68,8 +70,7 @@ function YouthAdmin() {
       </div>
       <SearchBox value={q} onChange={setQ} placeholder="ابحث بالاسم أو الموبايل أو الرقم القومي…" />
       <p className="text-sm text-muted-foreground">{shown.length} شاب</p>
-      <ul className="space-y-2">
-        {shown.map((y) => (
+      <PagedList key={q} items={shown}>{(y) => (
           <li key={y.id} className="rounded-2xl bg-card p-3">
             <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 items-center gap-2 break-words font-bold"><YouthAvatar youth={y} />{y.full_name}</Link><EditYouth youth={y} /></div>
             <p className="mb-2 text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p>
@@ -79,8 +80,7 @@ function YouthAdmin() {
             </select>
             <div className="mt-3 flex justify-end"><DeleteYouth youth={y} /></div>
           </li>
-        ))}
-      </ul>
+        )}</PagedList>
     </div>
   );
 }
@@ -137,6 +137,8 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
       grade: gradeMap[g ?? ""] ?? ("1st" as Grade),
       servant_id: servants.find((s) => s.email && s.email === servantEmail)?.id ?? null,
     }));
+    const duplicate = findDuplicateYouthName(items);
+    if (duplicate) { toast.error(`الاسم مكرر في نفس المرحلة: ${duplicate}`); return; }
     if (!items.length) { toast.error("مفيش بيانات"); return; }
     const { error } = await supabase.from("youth").insert(items);
     if (error) { toast.error(error.message); return; }
@@ -167,10 +169,10 @@ function ServantsAdmin() {
       {servants.map((s) => (
         <div key={s.id} className="rounded-2xl bg-card p-3">
           <div className="flex items-center justify-between">
-            <div className="min-w-0"><p className="break-words font-bold">{s.full_name || "—"}</p><p className="break-all text-xs text-muted-foreground" dir="ltr">{s.email}</p></div>
+            <div className="min-w-0"><Link to="/staff/$id" params={{ id: s.id }} className="break-words font-bold text-primary">{s.full_name || "—"}</Link><p className="break-all text-xs text-muted-foreground" dir="ltr">{s.email}</p></div>
             <EditStaff staff={s} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-1 font-bold text-primary"><ShieldCheck className="size-3.5" />{ROLE_LABEL[s.role]}</span><span>{s.assigned_grade === "all" ? "كل السنين" : GRADE_LABEL[s.assigned_grade as Grade]}</span></div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-1 font-bold text-primary"><ShieldCheck className="size-3.5" />{ROLE_LABEL[s.role]}</span><span>{s.stage ? GRADE_LABEL[s.stage as Grade] : "لم تحدد مرحلة"}</span></div>
         </div>
       ))}
     </div>

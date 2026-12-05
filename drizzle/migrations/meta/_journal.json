@@ -64,6 +64,13 @@
       "when": 1796364277279,
       "tag": "0008_stage_edit_and_private_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796442227876,
+      "tag": "0009_assigned_youth_edits_unique_stage_names",
+      "breakpoints": true
     }
   ]
 }
