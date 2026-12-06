@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ROLE_LABEL, useMe, type Role } from "@/lib/queries";
-import { GRADES, GRADE_LABEL } from "@/lib/attendance";
+import { GRADES, type Grade } from "@/lib/attendance";
+import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { staffUpdate } from "@/lib/editing";
 
 type Staff = {
@@ -17,10 +18,13 @@ type Staff = {
   email: string | null;
   assigned_grade: string;
   stage?: string | null;
+  sector?: SectorKey | null;
   role: Role;
   is_approved?: boolean;
   is_active?: boolean;
 };
+
+const ROLE_OPTIONS: Role[] = ["servant", "supervisor", "sector_lead", "admin", "developer"];
 
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
@@ -28,6 +32,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(staff.full_name);
   const [grade, setGrade] = useState(staff.stage ?? "all");
+  const [sector, setSector] = useState<string>(staff.sector ?? "");
   const [role, setRole] = useState<Role>(staff.role);
   const [isApproved, setIsApproved] = useState(staff.is_approved ?? true);
   const [isActive, setIsActive] = useState(staff.is_active ?? true);
@@ -45,6 +50,13 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
       if (!me) throw new Error("يجب تسجيل الدخول");
       const { error } = await supabase.rpc("edit_staff_profile", staffUpdate(me, staff, { name, grade, role }, account));
       if (error) throw error;
+      if (manage && sector !== (staff.sector ?? "")) {
+        const { error: sectorError } = await supabase
+          .from("profiles")
+          .update({ sector: sector || null })
+          .eq("id", staff.id);
+        if (sectorError) throw sectorError;
+      }
     },
     onSuccess: async () => {
       await refreshStaffData();
@@ -90,6 +102,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         if (value) {
           setName(staff.full_name);
           setGrade(staff.stage ?? "all");
+          setSector(staff.sector ?? "");
           setRole(staff.role);
           setIsApproved(staff.is_approved ?? true);
           setIsActive(staff.is_active ?? true);
@@ -138,6 +151,23 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
           {manage && (
             <>
               <div className="space-y-1">
+                <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
+                <select
+                  id={`${prefix}-sector`}
+                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  value={sector}
+                  disabled={busy}
+                  onChange={(e) => setSector(e.target.value)}
+                >
+                  <option value="">كل القطاعات / لم يحدد</option>
+                  {SECTORS.map((s) => (
+                    <option key={s} value={s}>
+                      {SECTOR_LABEL[s]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
                 <Label htmlFor={`${prefix}-grade`}>مرحلة الخادم</Label>
                 <select
                   id={`${prefix}-grade`}
@@ -149,7 +179,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   <option value="all">لم تحدد مرحلة</option>
                   {GRADES.map((g) => (
                     <option key={g} value={g}>
-                      {GRADE_LABEL[g]}
+                      {gradeLabelForSector(g as Grade, sector || null)}
                     </option>
                   ))}
                 </select>
@@ -162,11 +192,11 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   value={role}
                   disabled={busy || staff.id === me.id}
                   onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "admin" || value === "supervisor" || value === "servant") setRole(value);
+                    const value = e.target.value as Role;
+                    if (ROLE_OPTIONS.includes(value)) setRole(value);
                   }}
                 >
-                  {(["servant", "supervisor", "admin"] as const).map((r) => (
+                  {ROLE_OPTIONS.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_LABEL[r]}
                     </option>
