@@ -9,10 +9,19 @@ import { AttendanceHistory, AttendanceSummary } from "@/components/app/Attendanc
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 import { useYouth, personHistoryQuery, type YouthRow } from "@/lib/queries";
-import { GRADE_LABEL } from "@/lib/attendance";
+import { gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
-  head: () => ({ meta: [{ title: "ملف المخدوم — خدمة ثانوي" }, { name: "description", content: "بيانات المخدوم وكارت الـ QR" }, { property: "og:title", content: "ملف المخدوم — خدمة ثانوي" }, { property: "og:description", content: "بيانات المخدوم وتعديلها وكارت الحضور" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "ملف المخدوم — خدمة إعدادي وثانوي" },
+      { name: "description", content: "بيانات المخدوم وكارت الـ QR" },
+      { property: "og:title", content: "ملف المخدوم — خدمة إعدادي وثانوي" },
+      { property: "og:description", content: "بيانات المخدوم وتعديلها وكارت الحضور" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: YouthPage,
 });
 
@@ -29,7 +38,7 @@ async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
   await document.fonts.ready;
   ctx.direction = "rtl"; ctx.textAlign = "center";
   ctx.fillStyle = c("--primary"); ctx.font = "800 48px Cairo";
-  ctx.fillText("خدمة ثانوي", W / 2, 140);
+  ctx.fillText(y.sector ? `خدمة إعدادي وثانوي • ${SECTOR_LABEL[y.sector]}` : "خدمة إعدادي وثانوي", W / 2, 140);
   const { default: QRCode } = await import("qrcode");
   const qr = await QRCode.toDataURL(y.qr_code_value, { width: 720, margin: 2, errorCorrectionLevel: "H" });
   const img = new Image(); img.src = qr; await img.decode();
@@ -39,7 +48,7 @@ async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
   ctx.fillStyle = c("--foreground"); ctx.font = "900 76px Cairo";
   ctx.fillText(y.full_name, W / 2, 1110);
   ctx.fillStyle = c("--muted-foreground"); ctx.font = "600 44px Cairo";
-  ctx.fillText(GRADE_LABEL[y.grade], W / 2, 1190);
+  ctx.fillText(gradeLabelForSector(y.grade, y.sector), W / 2, 1190);
   return canvas;
 }
 
@@ -75,12 +84,21 @@ function YouthPage() {
     } else download();
   }
 
+  const stageLabel = gradeLabelForSector(y.grade, y.sector);
+  const metaLine = [
+    stageLabel,
+    y.sector ? SECTOR_LABEL[y.sector] : null,
+    y.servant ? `الخادم: ${y.servant.full_name}` : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
   return (
     <div className="space-y-5">
       <Link to="/group" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowRight className="size-4" /> رجوع</Link>
       <div>
         <div className="flex items-start justify-between gap-3"><h1 className="min-w-0 break-words text-2xl font-black">{y.full_name}</h1><EditYouth youth={y} /></div>
-        <p className="text-muted-foreground">{GRADE_LABEL[y.grade]}{y.servant ? ` • الخادم: ${y.servant.full_name}` : ""}</p>
+        <p className="text-muted-foreground">{metaLine}</p>
         <div className="mt-3"><AttendanceSummary youth={y} sessions={sessions} records={records} /></div>
       </div>
       {historyPending ? <p className="text-muted-foreground">جاري تحميل سجل الحضور…</p> : historyError ? <p role="alert" className="text-destructive">تعذر تحميل الحضور</p> : <AttendanceHistory person={y} sessions={sessions} records={records} />}
