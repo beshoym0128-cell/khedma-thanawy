@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "خدمة إعدادي وثانوي — الحضور والافتقاد بالـ QR" },
+      { title: "سند — متابعة وحضور • إعدادي وثانوي" },
       {
         name: "description",
         content: "سجّل حضور المخدومين بالـ QR، وافتقد الغايبين بضغطة، وتابع نسب الحضور الشهرية والسنوية.",
       },
-      { property: "og:title", content: "خدمة إعدادي وثانوي — الحضور والافتقاد بالـ QR" },
+      { property: "og:title", content: "سند — متابعة وحضور • إعدادي وثانوي" },
       {
         property: "og:description",
         content: "سجّل حضور المخدومين بالـ QR، وافتقد الغايبين بضغطة.",
