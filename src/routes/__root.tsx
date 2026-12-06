@@ -78,14 +78,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "خدمة ثانوي — الحضور والافتقاد" },
-      { name: "description", content: "تسجيل حضور المخدومين بالـ QR والافتقاد الفوري لخدمة ثانوي" },
+      { title: "خدمة إعدادي وثانوي — الحضور والافتقاد" },
+      {
+        name: "description",
+        content: "تسجيل حضور المخدومين بالـ QR والافتقاد والمتابعة لقطاعات إعدادي وثانوي",
+      },
       { name: "theme-color", content: "#151a2b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { property: "og:type", content: "website" },
