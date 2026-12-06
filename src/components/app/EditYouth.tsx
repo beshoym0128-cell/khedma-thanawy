@@ -5,11 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { servantsQuery, useMe, type YouthRow } from "@/lib/queries";
-import { GRADE_LABEL, GRADES } from "@/lib/attendance";
 import { YouthFields } from "./YouthFields";
 import { canEditYouth, youthForm, youthUpdate } from "@/lib/editing";
 
@@ -28,21 +24,57 @@ export function EditYouth({ youth }: { youth: YouthRow }) {
       const { error } = await supabase.from("youth").update(payload).eq("id", youth.id).select("id").single();
       if (error) throw error;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["youth"] }); setOpen(false); toast.success("تم تعديل بيانات المخدوم"); },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["youth"] });
+      setOpen(false);
+      toast.success("تم تعديل بيانات المخدوم");
+    },
     onError: (e: Error) => setError(e.message),
   });
   if (!canEditYouth(me, youth)) return null;
-  return <Dialog open={open} onOpenChange={(value) => { if (save.isPending) return; if (value) { setForm(youthForm(youth)); setError(""); } setOpen(value); }}>
-    <DialogTrigger asChild><Button variant="outline" size="sm" aria-label={`تعديل ${youth.full_name}`}><Pencil className="size-4" /> تعديل</Button></DialogTrigger>
-    <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
-      <DialogHeader><DialogTitle>تعديل بيانات المخدوم</DialogTitle></DialogHeader>
-      <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">
-        <fieldset disabled={save.isPending} className="space-y-3">
-          <YouthFields form={form} onChange={setForm} servants={servants} fullAccess={!!me?.hasFullAccess} />
-        </fieldset>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex gap-2"><Button type="submit" variant="hero" className="flex-1" disabled={save.isPending}>{save.isPending && <LoaderCircle className="size-4 animate-spin" />}حفظ التعديلات</Button><Button type="button" variant="outline" disabled={save.isPending} onClick={() => setOpen(false)}>إلغاء</Button></div>
-      </form>
-    </DialogContent>
-  </Dialog>;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (save.isPending) return;
+        if (value) {
+          setForm(youthForm(youth));
+          setError("");
+        }
+        setOpen(value);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`تعديل ${youth.full_name}`}>
+          <Pencil className="size-4" /> تعديل
+        </Button>
+      </DialogTrigger>
+      <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>تعديل بيانات المخدوم</DialogTitle>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+          className="space-y-3"
+        >
+          <fieldset disabled={save.isPending} className="space-y-3">
+            <YouthFields form={form} onChange={setForm} servants={servants} fullAccess={!!me?.hasFullAccess} />
+          </fieldset>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" variant="hero" className="flex-1" disabled={save.isPending}>
+              {save.isPending && <LoaderCircle className="size-4 animate-spin" />}
+              حفظ التعديلات
+            </Button>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setOpen(false)}>
+              إلغاء
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }
