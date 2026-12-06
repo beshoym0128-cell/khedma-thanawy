@@ -26,7 +26,7 @@ describe('yearly export rules', () => {
   });
   it('preserves the complete national ID and youth details', async () => {
     const book = await createYearWorkbook(2025, [youth], sessions, records);
-    const row = book.getWorksheet('بيانات الشباب')?.getRow(2);
+    const row = book.getWorksheet('بيانات المخدومين')?.getRow(2);
     expect(row?.getCell(5).value).toBe('30001010123456');
     expect(row?.getCell(4).value).toBe('2009-01-01');
     expect(row?.getCell(6).value).toBe('أب الاعتراف');

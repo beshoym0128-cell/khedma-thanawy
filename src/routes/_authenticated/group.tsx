@@ -16,7 +16,7 @@ import { PagedList } from "@/components/app/PagedList";
 import { EditYouth } from "@/components/app/EditYouth";
 
 export const Route = createFileRoute("/_authenticated/group")({
-  head: () => ({ meta: [{ title: "مجموعتي — خدمة ثانوي" }, { name: "description", content: "متابعة الحضور والافتقاد الفوري" }, { property: "og:title", content: "مجموعتي — خدمة ثانوي" }, { property: "og:description", content: "متابعة الحضور وتعديل بيانات شباب المجموعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "مجموعتي — خدمة ثانوي" }, { name: "description", content: "متابعة الحضور والافتقاد الفوري" }, { property: "og:title", content: "مجموعتي — خدمة ثانوي" }, { property: "og:description", content: "متابعة الحضور وتعديل بيانات مخدومين المجموعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: GroupPage,
 });
 
@@ -43,7 +43,7 @@ function GroupPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-black">{me?.hasFullAccess ? "كل الشباب" : "مجموعتي"}</h1>
+      <h1 className="text-2xl font-black">{me?.hasFullAccess ? "كل المخدومين" : "مجموعتي"}</h1>
       <SessionBanner />
       <SearchBox value={q} onChange={setQ} />
       {me?.hasFullAccess && (

@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "خدمة ثانوي — الحضور والافتقاد" },
-      { name: "description", content: "تسجيل حضور الشباب بالـ QR والافتقاد الفوري لخدمة ثانوي" },
+      { name: "description", content: "تسجيل حضور المخدومين بالـ QR والافتقاد الفوري لخدمة ثانوي" },
       { name: "theme-color", content: "#151a2b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { property: "og:type", content: "website" },

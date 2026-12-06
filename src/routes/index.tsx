@@ -7,9 +7,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "خدمة ثانوي — الحضور والافتقاد بالـ QR" },
-      { name: "description", content: "سجّل حضور شباب ثانوي بالـ QR، وافتقد الغايبين بضغطة، وتابع نسب الحضور الشهرية والسنوية." },
+      { name: "description", content: "سجّل حضور مخدومين ثانوي بالـ QR، وافتقد الغايبين بضغطة، وتابع نسب الحضور الشهرية والسنوية." },
       { property: "og:title", content: "خدمة ثانوي — الحضور والافتقاد بالـ QR" },
-      { property: "og:description", content: "سجّل حضور شباب ثانوي بالـ QR، وافتقد الغايبين بضغطة." },
+      { property: "og:description", content: "سجّل حضور مخدومين ثانوي بالـ QR، وافتقد الغايبين بضغطة." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

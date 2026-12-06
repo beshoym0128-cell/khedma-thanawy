@@ -44,3 +44,4 @@ use the editor.
 - Load QR generation and workbook modules on demand; full historical attendance is fetched only when opening a person profile. Why: keeps ordinary navigation light.
 - Youth name uniqueness uses a normalized name plus grade unique index and a friendly validation trigger; import preflight mirrors it. Why: prevents duplicate submissions including concurrent requests without removing existing youth.
 - Resolve assigned staff names through scoped `youth_servant_names` when profile privacy hides joins. Why: keeps staff contact and role data private while preserving youth assignments.
+- Individual avatars render initials only; forms never upload or request personal photos. Why: reduces storage/network work while preserving previously stored data.

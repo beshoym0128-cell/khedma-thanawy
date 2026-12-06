@@ -6,7 +6,7 @@ import { BirthdayRow, upcomingSorted, useVisibleYouth } from "@/components/app/B
 import { birthdayWhen } from "@/lib/birthdays";
 
 export const Route = createFileRoute("/_authenticated/birthdays")({
-  head: () => ({ meta: [{ title: "أعياد الميلاد — خدمة ثانوي" }, { name: "description", content: "أعياد ميلاد شباب الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:title", content: "أعياد الميلاد — خدمة ثانوي" }, { property: "og:description", content: "أعياد ميلاد شباب الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "أعياد الميلاد — خدمة ثانوي" }, { name: "description", content: "أعياد ميلاد مخدومين الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:title", content: "أعياد الميلاد — خدمة ثانوي" }, { property: "og:description", content: "أعياد ميلاد مخدومين الخدمة خلال الأسبوع من السبت إلى الجمعة" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: BirthdaysPage,
 });
 
@@ -24,7 +24,7 @@ function BirthdaysPage() {
       {list.length === 0 ? <p className="text-sm text-muted-foreground">مفيش تواريخ ميلاد متسجلة.</p> : (
         <ul className="space-y-2">{list.map((y) => <BirthdayRow key={y.id} y={y} when={null} showGroup={!!me?.hasFullAccess} />)}</ul>
       )}
-      {missing > 0 && <p className="text-xs text-muted-foreground">{missing} شاب من غير تاريخ ميلاد — ضيفه من ملف الشاب.</p>}
+      {missing > 0 && <p className="text-xs text-muted-foreground">{missing} مخدوم من غير تاريخ ميلاد — ضيفه من ملف المخدوم.</p>}
     </div>
   );
 }

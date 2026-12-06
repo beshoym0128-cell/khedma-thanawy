@@ -12,7 +12,7 @@ import { useYouth, personHistoryQuery, type YouthRow } from "@/lib/queries";
 import { GRADE_LABEL } from "@/lib/attendance";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
-  head: () => ({ meta: [{ title: "ملف الشاب — خدمة ثانوي" }, { name: "description", content: "بيانات الشاب وكارت الـ QR" }, { property: "og:title", content: "ملف الشاب — خدمة ثانوي" }, { property: "og:description", content: "بيانات الشاب وتعديلها وكارت الحضور" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "ملف المخدوم — خدمة ثانوي" }, { name: "description", content: "بيانات المخدوم وكارت الـ QR" }, { property: "og:title", content: "ملف المخدوم — خدمة ثانوي" }, { property: "og:description", content: "بيانات المخدوم وتعديلها وكارت الحضور" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: YouthPage,
 });
 
@@ -55,7 +55,7 @@ function YouthPage() {
   useEffect(() => { if (y && canvasRef.current) void drawCard(canvasRef.current, y); }, [y]);
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-card" />;
-  if (!y) return <p className="text-muted-foreground">الشاب غير موجود أو مش في مجموعتك.</p>;
+  if (!y) return <p className="text-muted-foreground">المخدوم غير موجود أو مش في مجموعتك.</p>;
 
   const fileName = `QR-${y.full_name}.png`;
   const youthName = y.full_name;

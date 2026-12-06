@@ -64,7 +64,7 @@ function ReportsPage() {
             <div className="flex items-start justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="font-bold text-primary">{y.full_name}</Link><span className="text-xs tabular-nums text-muted-foreground">{formatStats(year)}</span></div>
             <AttendanceSummary youth={y} sessions={sessions} records={byPerson.get(y.id) ?? []} />
           </li>}</PagedList>
-          {list.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">لا يوجد شباب في هذه المرحلة</p>}
+          {list.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">لا يوجد مخدومين في هذه المرحلة</p>}
         </section>;
       })}
       {!isAdmin && !me?.stage && <p className="py-8 text-center text-muted-foreground">مفيش بيانات لسه</p>}

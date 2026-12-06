@@ -20,12 +20,11 @@ import { YearExport } from "@/components/app/YearExport";
 import { StaffAttendance } from "@/components/app/StaffAttendance";
 import { YouthFields } from "@/components/app/YouthFields";
 import { findDuplicateYouthName, youthForm, youthUpdate } from "@/lib/editing";
-import { uploadYouthPhoto } from "@/lib/youth-photos";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 
 export const Route = createFileRoute("/_authenticated/manage")({
-  head: () => ({ meta: [{ title: "إدارة الخدمة — خدمة ثانوي" }, { name: "description", content: "إدارة الشباب والخدام" }, { property: "og:title", content: "إدارة الخدمة — خدمة ثانوي" }, { property: "og:description", content: "إدارة الشباب والخدام وتعديل بياناتهم" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "إدارة الخدمة — خدمة ثانوي" }, { name: "description", content: "إدارة المخدومين والخدام" }, { property: "og:title", content: "إدارة الخدمة — خدمة ثانوي" }, { property: "og:description", content: "إدارة المخدومين والخدام وتعديل بياناتهم" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ManagePage,
 });
 
@@ -40,7 +39,7 @@ function ManagePage() {
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
       <YearExport />
       <Tabs defaultValue="youth">
-        <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}><TabsTrigger value="youth">الشباب</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger>{me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}</TabsList>
+        <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}><TabsTrigger value="youth">المخدومين</TabsTrigger><TabsTrigger value="servants">الخدام</TabsTrigger>{me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}</TabsList>
         <TabsContent value="youth"><YouthAdmin /></TabsContent>
         <TabsContent value="servants"><ServantsAdmin /></TabsContent>
         {me.isAdmin && <TabsContent value="staff-attendance"><StaffAttendance /></TabsContent>}
@@ -55,7 +54,8 @@ function YouthAdmin() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["youth"] });
   const [q, setQ] = useState("");
-  const shown = youth.filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone, y.national_id));
+  const [stage, setStage] = useState<Grade | "all">("all");
+  const shown = youth.filter((y) => stage === "all" || y.grade === stage).filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone, y.national_id));
 
   async function assign(id: string, servant_id: string) {
     const { error } = await supabase.from("youth").update({ servant_id: servant_id || null }).eq("id", id);
@@ -68,9 +68,12 @@ function YouthAdmin() {
         <AddYouth servants={servants} onDone={refresh} />
         <ImportYouth servants={servants} onDone={refresh} />
       </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="فلترة المرحلة">
+        {(["all", ...GRADES] as const).map((g) => <Button key={g} size="sm" variant={stage === g ? "default" : "outline"} aria-pressed={stage === g} onClick={() => setStage(g)}>{g === "all" ? "كل المراحل" : GRADE_LABEL[g]}</Button>)}
+      </div>
       <SearchBox value={q} onChange={setQ} placeholder="ابحث بالاسم أو الموبايل أو الرقم القومي…" />
-      <p className="text-sm text-muted-foreground">{shown.length} شاب</p>
-      <PagedList key={q} items={shown}>{(y) => (
+      <p className="text-sm text-muted-foreground">{shown.length} مخدوم</p>
+      <PagedList key={`${q}:${stage}`} items={shown}>{(y) => (
           <li key={y.id} className="rounded-2xl bg-card p-3">
             <div className="flex items-center justify-between gap-2"><Link to="/youth/$id" params={{ id: y.id }} className="flex min-w-0 items-center gap-2 break-words font-bold"><YouthAvatar youth={y} />{y.full_name}</Link><EditYouth youth={y} /></div>
             <p className="mb-2 text-xs text-muted-foreground">{GRADE_LABEL[y.grade]}</p>
@@ -91,7 +94,6 @@ function AddYouth({ servants, onDone }: { servants: ServantLite[]; onDone: () =>
   const [open, setOpen] = useState(false);
   const empty = () => youthForm({ id: '', full_name: '', phone: null, parent_phone: null, grade: '1st', servant_id: null, birth_date: null, notes: null, qr_code_value: '', created_at: '', servant: null });
   const [f, setF] = useState(empty);
-  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
@@ -100,23 +102,16 @@ function AddYouth({ servants, onDone }: { servants: ServantLite[]; onDone: () =>
       const payload = youthUpdate(f, { ...empty(), id, created_at: '', qr_code_value: '', servant: null, phone: null, parent_phone: null, servant_id: null, notes: null, birth_date: null }, true);
       const { error } = await supabase.from('youth').insert({ id, ...payload });
       if (error) throw error;
-      if (file) {
-        try {
-          const path = await uploadYouthPhoto(id, file);
-          const { error: photoError } = await supabase.from('youth').update({ photo_path: path }).eq('id', id).select('id').single();
-          if (photoError) throw photoError;
-        } catch { toast.warning('تمت إضافة الشاب؛ تعذر حفظ الصورة، يمكنك رفعها من تعديل بياناته'); }
-      }
-      toast.success('تمت الإضافة'); setF(empty()); setFile(null); setOpen(false); onDone();
+      toast.success('تمت الإضافة'); setF(empty()); setOpen(false); onDone();
     } catch (e) { toast.error(e instanceof Error ? e.message : 'تعذرت الإضافة'); }
     finally { setBusy(false); }
   }
   return <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
-    <DialogTrigger asChild><Button variant="hero"><Plus className="size-4" />إضافة شاب</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="hero"><Plus className="size-4" />إضافة مخدوم</Button></DialogTrigger>
     <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
-      <DialogHeader><DialogTitle>شاب جديد</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>مخدوم جديد</DialogTitle></DialogHeader>
       <form onSubmit={save} className="space-y-3">
-        <fieldset disabled={busy}><YouthFields form={f} onChange={setF} servants={servants} fullAccess file={file} onFile={setFile} /></fieldset>
+        <fieldset disabled={busy}><YouthFields form={f} onChange={setF} servants={servants} fullAccess /></fieldset>
         <Button type="submit" variant="hero" disabled={busy} className="w-full">حفظ</Button>
       </form>
     </DialogContent>
@@ -142,7 +137,7 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
     if (!items.length) { toast.error("مفيش بيانات"); return; }
     const { error } = await supabase.from("youth").insert(items);
     if (error) { toast.error(error.message); return; }
-    toast.success(`تم استيراد ${items.length} شاب`);
+    toast.success(`تم استيراد ${items.length} مخدوم`);
     setText(""); setOpen(false); onDone();
   }
   return (
@@ -150,7 +145,7 @@ function ImportYouth({ servants, onDone }: { servants: ServantLite[]; onDone: ()
       <DialogTrigger asChild><Button variant="secondary"><Upload className="size-4" /> استيراد</Button></DialogTrigger>
       <DialogContent dir="rtl">
         <DialogHeader><DialogTitle>استيراد من Excel</DialogTitle></DialogHeader>
-        <p className="text-sm text-muted-foreground">انسخ الأعمدة من Excel والصقها هنا، سطر لكل شاب: الاسم، الموبايل، موبايل ولي الأمر، السنة (1/2/3)، إيميل الخادم (اختياري)</p>
+        <p className="text-sm text-muted-foreground">انسخ الأعمدة من Excel والصقها هنا، سطر لكل مخدوم: الاسم، الموبايل، موبايل ولي الأمر، السنة (1/2/3)، إيميل الخادم (اختياري)</p>
         <Textarea rows={8} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder={"مينا عادل, 01012345678, 01198765432, 2"} />
         <Button variant="hero" onClick={run}>استيراد</Button>
       </DialogContent>
@@ -165,7 +160,7 @@ function ServantsAdmin() {
   return (
     <div className="space-y-2 pt-2">
       <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم أو البريد…" />
-      <p className="text-sm text-muted-foreground">الخدام بيسجلوا حساب من صفحة الدخول، وبعدها توزع عليهم الشباب من تبويب الشباب.</p>
+      <p className="text-sm text-muted-foreground">الخدام بيسجلوا حساب من صفحة الدخول، وبعدها توزع عليهم المخدومين من تبويب المخدومين.</p>
       {servants.map((s) => (
         <div key={s.id} className="rounded-2xl bg-card p-3">
           <div className="flex items-center justify-between">

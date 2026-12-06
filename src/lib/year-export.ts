@@ -4,7 +4,7 @@ import { KIND_LABEL } from './ministry';
 
 export type ExportSession = { id: string; session_date: string; title: string; attendance_kind: string; is_open: boolean };
 export type ExportRecord = { session_id: string; youth_id: string; status: string; check_in_method: string; timestamp: string; recorded_by: string | null };
-export const YOUTH_HEADERS = ['معرف الشاب', 'الاسم بالكامل', 'المرحلة', 'تاريخ الميلاد', 'الرقم القومي', 'أب الاعتراف', 'العنوان', 'موبايل الشاب', 'موبايل ولي الأمر', 'الخادم المسؤول', 'معرف الخادم', 'الملاحظات', 'رمز QR', 'تاريخ التسجيل', 'مسار الصورة الخاصة'];
+export const YOUTH_HEADERS = ['معرف المخدوم', 'الاسم بالكامل', 'المرحلة', 'تاريخ الميلاد', 'الرقم القومي', 'أب الاعتراف', 'العنوان', 'موبايل المخدوم', 'موبايل ولي الأمر', 'الخادم المسؤول', 'معرف الخادم', 'الملاحظات', 'رمز QR', 'تاريخ التسجيل', 'مسار الصورة الخاصة'];
 export function youthExportValues(y: YouthRow) {
   return [y.id, y.full_name, GRADE_LABEL[y.grade], y.birth_date ?? '', y.national_id ?? '', y.confession_father ?? '', y.address ?? '', y.phone ?? '', y.parent_phone ?? '', y.servant?.full_name ?? '', y.servant_id ?? '', y.notes ?? '', y.qr_code_value, y.created_at, y.photo_path ?? ''];
 }
@@ -24,7 +24,7 @@ export async function createYearWorkbook(year: number, youth: YouthRow[], sessio
     sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
     return sheet;
   };
-  const people = addSheet('بيانات الشباب', YOUTH_HEADERS);
+  const people = addSheet('بيانات المخدومين', YOUTH_HEADERS);
   const annual = sessions.filter((s) => s.session_date.startsWith(`${year}-`));
   const end = `${year}-12-31` < todayISO() ? `${year}-12-31` : todayISO();
   const dates = [...new Set(annual.filter((s) => s.session_date <= end).map((s) => s.session_date))].sort();

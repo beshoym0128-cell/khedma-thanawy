@@ -52,7 +52,7 @@ function HomePage() {
       <BirthdayCard />
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat icon={Users} label={me?.hasFullAccess ? "كل الشباب" : "مجموعتي"} value={mine.length} tone="text-foreground" />
+        <Stat icon={Users} label={me?.hasFullAccess ? "كل المخدومين" : "مجموعتي"} value={mine.length} tone="text-foreground" />
         <Stat icon={UserCheck} label="حاضر" value={session ? present : "—"} tone="text-success" />
         <Stat icon={UserX} label="غائب" value={session ? mine.length - present : "—"} tone="text-destructive" />
       </div>
@@ -64,11 +64,11 @@ function HomePage() {
       {me?.hasFullAccess && (
         <Link to="/manage" className="flex items-center gap-3 rounded-2xl bg-card p-4">
           <span className="grid size-11 place-items-center rounded-xl bg-accent/15 text-accent"><Settings2 className="size-5" /></span>
-          <div className="flex-1"><p className="font-bold">إدارة الخدمة</p><p className="text-sm text-muted-foreground">الشباب، الخدام، والاستيراد</p></div>
+          <div className="flex-1"><p className="font-bold">إدارة الخدمة</p><p className="text-sm text-muted-foreground">المخدومين، الخدام، والاستيراد</p></div>
         </Link>
       )}
       {!me?.hasFullAccess && mine.length === 0 && (
-        <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">لسه مفيش شباب متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.</p>
+        <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.</p>
       )}
     </div>
   );

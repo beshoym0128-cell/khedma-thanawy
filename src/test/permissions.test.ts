@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { hasGlobalAccess } from '@/lib/queries';
 import { canManageSession, canViewStage, normalizeNationalId } from '@/lib/ministry';
 describe('role and national ID rules', () => {
+  it('new accounts default to no global access and only Admin grants it', () => {
+    expect(hasGlobalAccess([])).toBe(false);
+    expect(hasGlobalAccess(['servant'])).toBe(false);
+    expect(hasGlobalAccess(['supervisor'])).toBe(false);
+    expect(hasGlobalAccess(['admin'])).toBe(true);
+  });
   it('only the coordinator can manage attendance sessions and staff attendance', () => {
     expect(canManageSession({ isAdmin: true })).toBe(true);
     expect(canManageSession({ isAdmin: false })).toBe(false);
