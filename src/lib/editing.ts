@@ -1,43 +1,96 @@
 import type { Me, Role, YouthRow } from "./queries";
 import type { Grade } from "./attendance";
-import { normalizeNationalId } from "./ministry";
+import { normalizeNationalId, type SectorKey } from "./ministry";
 
-export function canEditYouth(me: Me | null | undefined, youth: Pick<YouthRow, "grade" | "servant_id">) {
-  return !!me && (me.isAdmin || (me.stage === youth.grade && youth.servant_id === me.id));
+export function canEditYouth(
+  me: Me | null | undefined,
+  youth: Pick<YouthRow, "grade" | "servant_id" | "sector">,
+) {
+  if (!me) return false;
+  if (me.hasFullAccess) return true;
+  if (me.isSectorLead && me.sector && youth.sector === me.sector) return true;
+  return me.stage === youth.grade && youth.servant_id === me.id;
 }
 
 export type YouthForm = {
-  full_name: string; phone: string; parent_phone: string; grade: Grade;
-  servant_id: string; birth_date: string; notes: string; national_id?: string; confession_father?: string; address?: string; photo_path?: string;
+  full_name: string;
+  phone: string;
+  parent_phone: string;
+  grade: Grade;
+  sector?: SectorKey;
+  servant_id: string;
+  birth_date: string;
+  notes: string;
+  national_id?: string;
+  confession_father?: string;
+  address?: string;
+  photo_path?: string;
 };
 
 export function youthForm(youth: YouthRow): YouthForm {
-  return { full_name: youth.full_name, phone: youth.phone ?? "", parent_phone: youth.parent_phone ?? "",
-    grade: youth.grade, servant_id: youth.servant_id ?? "", birth_date: youth.birth_date ?? "", notes: youth.notes ?? "", national_id: youth.national_id ?? "", confession_father: youth.confession_father ?? "", address: youth.address ?? "", photo_path: youth.photo_path ?? "" };
+  return {
+    full_name: youth.full_name,
+    phone: youth.phone ?? "",
+    parent_phone: youth.parent_phone ?? "",
+    grade: youth.grade,
+    sector: (youth.sector as SectorKey | undefined) ?? undefined,
+    servant_id: youth.servant_id ?? "",
+    birth_date: youth.birth_date ?? "",
+    notes: youth.notes ?? "",
+    national_id: youth.national_id ?? "",
+    confession_father: youth.confession_father ?? "",
+    address: youth.address ?? "",
+    photo_path: youth.photo_path ?? "",
+  };
 }
 
 // Allowlist: QR, row identity, creation date, and attendance never enter updates.
 export function youthUpdate(form: YouthForm, youth: YouthRow, fullAccess: boolean) {
-  return { full_name: form.full_name.trim(), phone: form.phone.trim() || null,
-    parent_phone: form.parent_phone.trim() || null, grade: fullAccess ? form.grade : youth.grade,
+  return {
+    full_name: form.full_name.trim(),
+    phone: form.phone.trim() || null,
+    parent_phone: form.parent_phone.trim() || null,
+    grade: fullAccess ? form.grade : youth.grade,
+    ...(form.sector ? { sector: form.sector } : {}),
     servant_id: fullAccess ? form.servant_id || null : youth.servant_id,
-    birth_date: form.birth_date || null, notes: form.notes.trim() || null, national_id: normalizeNationalId(form.national_id ?? ""), confession_father: form.confession_father?.trim() || null, address: form.address?.trim() || null, photo_path: form.photo_path || null };
+    birth_date: form.birth_date || null,
+    notes: form.notes.trim() || null,
+    national_id: normalizeNationalId(form.national_id ?? ""),
+    confession_father: form.confession_father?.trim() || null,
+    address: form.address?.trim() || null,
+    photo_path: form.photo_path || null,
+  };
 }
 
-export function staffUpdate(me: Me, staff: { id: string; role: Role }, form: { name: string; grade: string; role: Role }, account: boolean) {
-  if (!me.hasFullAccess && me.id !== staff.id) throw new Error("غير مسموح بتعديل هذا الخادم");
+export function staffUpdate(
+  me: Me,
+  staff: { id: string; role: Role },
+  form: { name: string; grade: string; role: Role },
+  account: boolean,
+) {
+  if (!me.hasFullAccess && me.id !== staff.id) {
+    throw new Error("غير مسموح بتعديل هذا الخادم");
+  }
   const manage = me.hasFullAccess && !account;
-  return { _id: staff.id, _full_name: form.name.trim(),
+  return {
+    _id: staff.id,
+    _full_name: form.name.trim(),
     ...(manage ? { _assigned_grade: form.grade } : {}),
-    ...(manage && staff.id !== me.id && form.role !== staff.role ? { _role: form.role } : {}) };
+    ...(manage && staff.id !== me.id && form.role !== staff.role ? { _role: form.role } : {}),
+  };
 }
+
 export function normalizedYouthName(name: string) {
-  return name.replace(/[ـًٌٍَُِّْ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return name.replace(/[ـًٌٍَُِّْ]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
 }
-export function findDuplicateYouthName(rows: { full_name: string; grade: Grade }[]): string | null {
+
+export function findDuplicateYouthName(
+  rows: { full_name: string; grade: Grade; sector?: SectorKey | string | null }[],
+): string | null {
   const seen = new Set<string>();
   for (const row of rows) {
-    const key = `${row.grade}:${normalizedYouthName(row.full_name)}`;
+    const sectorPart = row.sector ?? "default";
+    const key = `${sectorPart}:${row.grade}:${normalizedYouthName(row.full_name)}`;
     if (seen.has(key)) return row.full_name;
     seen.add(key);
   }
