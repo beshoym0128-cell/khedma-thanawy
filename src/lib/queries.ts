@@ -4,13 +4,25 @@ import { collectRows } from "./query-paging";
 import { todayISO, yearStart, type Grade } from "./attendance";
 import { toast } from "sonner";
 import { useSessionSelection } from "./session-selection";
-import { canRecordAttendance, type AttendanceKind } from "./ministry";
+import { canRecordAttendance, type AttendanceKind, type SectorKey } from "./ministry";
 
-export type Role = "admin" | "supervisor" | "servant";
-export const ROLE_LABEL: Record<Role, string> = { admin: "أمين الخدمة", supervisor: "مشرف عام", servant: "خادم" };
-export function hasGlobalAccess(roles: string[]) { return roles.includes("admin"); }
+export type Role = "admin" | "sector_lead" | "supervisor" | "servant" | "developer";
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: "أمين عام الخدمة",
+  sector_lead: "أمين قطاع",
+  supervisor: "مشرف عام",
+  servant: "خادم",
+  developer: "مبرمج",
+};
+
+export function hasGlobalAccess(roles: string[]) {
+  return roles.includes("admin") || roles.includes("developer");
+}
+
 export function topRole(roles: string[]): Role {
+  if (roles.includes("developer")) return "developer";
   if (roles.includes("admin")) return "admin";
+  if (roles.includes("sector_lead")) return "sector_lead";
   if (roles.includes("supervisor")) return "supervisor";
   return "servant";
 }
@@ -22,8 +34,10 @@ export interface Me {
   phone: string | null;
   assigned_grade: string;
   stage: string | null;
+  sector: SectorKey | null;
   isAdmin: boolean;
-  /** admin only: sees all grades and staff data */
+  isSectorLead: boolean;
+  /** General admin or developer: sees all sectors, grades, and staff data */
   hasFullAccess: boolean;
   role: Role;
 }
@@ -39,6 +53,7 @@ export const meQuery = queryOptions({
     ]);
     if (profileError) throw profileError;
     if (rolesError) throw rolesError;
+    const roleList = (roles ?? []).map((r) => r.role);
     return {
       id: u.user.id,
       email: u.user.email ?? null,
@@ -46,9 +61,11 @@ export const meQuery = queryOptions({
       phone: p?.phone ?? null,
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
-      isAdmin: !!roles?.some((r) => r.role === "admin"),
-      hasFullAccess: hasGlobalAccess((roles ?? []).map((r) => r.role)),
-      role: topRole((roles ?? []).map((r) => r.role)),
+      sector: (p?.sector as SectorKey | null) ?? null,
+      isAdmin: roleList.includes("admin") || roleList.includes("developer"),
+      isSectorLead: roleList.includes("sector_lead"),
+      hasFullAccess: hasGlobalAccess(roleList),
+      role: topRole(roleList),
     };
   },
 });
@@ -60,6 +77,7 @@ export interface YouthRow {
   phone: string | null;
   parent_phone: string | null;
   grade: Grade;
+  sector?: SectorKey | null;
   servant_id: string | null;
   qr_code_value: string;
   notes: string | null;
@@ -82,7 +100,6 @@ export const youthQuery = queryOptions({
       rows.push(...(data ?? []) as unknown as YouthRow[]);
       if (!data || data.length < 1000) break;
     }
-    // Non-admin callers cannot read other staff profiles. Resolve assigned display names only.
     if (rows.some((y) => y.servant_id && !y.servant)) {
       const names = await collectRows((from, to) => supabase.rpc("youth_servant_names").order("youth_id").range(from, to));
       const byYouth = new Map(names.map((n) => [n.youth_id, n.full_name]));
@@ -220,7 +237,6 @@ export function useSetAttendance(sessionId: string | undefined) {
   });
 }
 
-/** Admin-only (RLS): staff attendance this year, shaped like youth records with youth_id = staff id. */
 export const staffYearRecordsQuery = queryOptions({
   queryKey: ["staff-attendance", "year"],
   queryFn: async () => {
