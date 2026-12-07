@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ROLE_LABEL, useMe, type Role } from "@/lib/queries";
+import { ROLE_LABEL, canAssignRole, useMe, type Role } from "@/lib/queries";
 import { GRADES, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { staffUpdate } from "@/lib/editing";
@@ -24,7 +24,7 @@ type Staff = {
   is_active?: boolean;
 };
 
-const ROLE_OPTIONS: Role[] = ["servant", "supervisor", "sector_lead", "admin", "developer"];
+const ROLE_OPTIONS: Role[] = ["servant", "sector_lead", "admin", "developer"];
 
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
@@ -39,6 +39,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const [error, setError] = useState("");
   const prefix = useId();
   const manage = !!me?.hasFullAccess && !account;
+  const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
 
   const refreshStaffData = async () => {
     await Promise.all(["me", "servants", "youth"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
@@ -48,6 +49,9 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
     mutationFn: async () => {
       if (!name.trim()) throw new Error("اكتب اسم الخادم");
       if (!me) throw new Error("يجب تسجيل الدخول");
+      if (manage && staff.id !== me.id && !canAssignRole(me.role, role)) {
+        throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
+      }
 
       const payload = staffUpdate(me, staff, { name, grade, role }, account);
       const safeRole: "admin" | "supervisor" | "servant" =
@@ -114,7 +118,8 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
           setName(staff.full_name);
           setGrade(staff.stage ?? "all");
           setSector(staff.sector ?? "");
-          setRole(staff.role);
+          const initialRole = canAssignRole(me.role, staff.role) ? staff.role : availableRoles[0] ?? "servant";
+          setRole(initialRole);
           setIsApproved(staff.is_approved ?? true);
           setIsActive(staff.is_active ?? true);
           setError("");
@@ -204,10 +209,10 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   disabled={busy || staff.id === me.id}
                   onChange={(e) => {
                     const value = e.target.value as Role;
-                    if (ROLE_OPTIONS.includes(value)) setRole(value);
+                    if (availableRoles.includes(value)) setRole(value);
                   }}
                 >
-                  {ROLE_OPTIONS.map((r) => (
+                  {availableRoles.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_LABEL[r]}
                     </option>
