@@ -6,11 +6,10 @@ import { toast } from "sonner";
 import { useSessionSelection } from "./session-selection";
 import { canRecordAttendance, type AttendanceKind, type SectorKey } from "./ministry";
 
-export type Role = "admin" | "sector_lead" | "supervisor" | "servant" | "developer";
+export type Role = "admin" | "sector_lead" | "servant" | "developer";
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "أمين عام الخدمة",
   sector_lead: "أمين قطاع",
-  supervisor: "مشرف عام",
   servant: "خادم",
   developer: "مبرمج",
 };
@@ -23,8 +22,18 @@ export function topRole(roles: string[]): Role {
   if (roles.includes("developer")) return "developer";
   if (roles.includes("admin")) return "admin";
   if (roles.includes("sector_lead")) return "sector_lead";
-  if (roles.includes("supervisor")) return "supervisor";
   return "servant";
+}
+
+export const ROLE_RANK: Record<Role, number> = {
+  servant: 0,
+  sector_lead: 1,
+  admin: 2,
+  developer: 3,
+};
+
+export function canAssignRole(actorRole: Role, targetRole: Role): boolean {
+  return ROLE_RANK[targetRole] <= ROLE_RANK[actorRole];
 }
 
 export interface Me {
