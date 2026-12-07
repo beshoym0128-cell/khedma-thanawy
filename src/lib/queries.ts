@@ -53,7 +53,9 @@ export const meQuery = queryOptions({
     ]);
     if (profileError) throw profileError;
     if (rolesError) throw rolesError;
-    const roleList = (roles ?? []).map((r) => r.role);
+    const roleList = (roles ?? []).map((r) => String(r.role));
+    const profileRecord = p as Record<string, unknown> | null;
+    const profileSector = (profileRecord?.["sector"] as SectorKey | null) ?? null;
     return {
       id: u.user.id,
       email: u.user.email ?? null,
@@ -61,7 +63,7 @@ export const meQuery = queryOptions({
       phone: p?.phone ?? null,
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
-      sector: (p?.sector as SectorKey | null) ?? null,
+      sector: profileSector,
       isAdmin: roleList.includes("admin") || roleList.includes("developer"),
       isSectorLead: roleList.includes("sector_lead"),
       hasFullAccess: hasGlobalAccess(roleList),
@@ -95,13 +97,20 @@ export const youthQuery = queryOptions({
   queryFn: async (): Promise<YouthRow[]> => {
     const rows: YouthRow[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from("youth").select("*, servant:profiles!youth_servant_id_fkey(full_name)").order("full_name").order("id").range(from, from + 999);
+      const { data, error } = await supabase
+        .from("youth")
+        .select("*, servant:profiles!youth_servant_id_fkey(full_name)")
+        .order("full_name")
+        .order("id")
+        .range(from, from + 999);
       if (error) throw error;
-      rows.push(...(data ?? []) as unknown as YouthRow[]);
+      rows.push(...((data ?? []) as unknown as YouthRow[]));
       if (!data || data.length < 1000) break;
     }
     if (rows.some((y) => y.servant_id && !y.servant)) {
-      const names = await collectRows((from, to) => supabase.rpc("youth_servant_names").order("youth_id").range(from, to));
+      const names = await collectRows((from, to) =>
+        supabase.rpc("youth_servant_names").order("youth_id").range(from, to),
+      );
       const byYouth = new Map(names.map((n) => [n.youth_id, n.full_name]));
       for (const y of rows) {
         const name = byYouth.get(y.id);
@@ -113,16 +122,24 @@ export const youthQuery = queryOptions({
 });
 export const useYouth = () => useQuery(youthQuery);
 
-export const selectedSessionQuery = (date: string, kind: AttendanceKind) => queryOptions({
-  queryKey: ["session", date, kind],
-  staleTime: 10_000,
-  refetchInterval: 30_000,
-  queryFn: async () => {
-    const { data, error } = await supabase.from("attendance_sessions").select("*").eq("session_date", date).eq("attendance_kind", kind).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-});
+export const selectedSessionQuery = (date: string, kind: AttendanceKind) =>
+  queryOptions({
+    queryKey: ["session", date, kind],
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("attendance_sessions")
+        .select("*")
+        .eq("session_date", date)
+        .eq("attendance_kind", kind)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 export const todaySessionQuery = selectedSessionQuery(todayISO(), "meeting");
 export const useTodaySession = () => {
   const { date, kind } = useSessionSelection();
@@ -135,11 +152,19 @@ export function useStartSession() {
     mutationFn: async (title: string) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("يجب تسجيل الدخول");
-      const { data, error } = await supabase.rpc("open_attendance_session", { _date: date, _kind: kind, _title: title });
+      const { data, error } = await supabase.rpc("open_attendance_session", {
+        _date: date,
+        _kind: kind,
+        _title: title,
+      });
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["session"] }); qc.invalidateQueries({ queryKey: ["sessions"] }); toast.success("تم فتح اليوم"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["session"] });
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      toast.success("تم فتح اليوم");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 }
@@ -152,7 +177,12 @@ export const sessionRecordsQuery = (sessionId: string | undefined) =>
       if (!sessionId) return [];
       const rows = [];
       for (let from = 0; ; from += 1000) {
-        const { data, error } = await supabase.from("attendance_records").select("*").eq("session_id", sessionId).order("id").range(from, from + 999);
+        const { data, error } = await supabase
+          .from("attendance_records")
+          .select("*")
+          .eq("session_id", sessionId)
+          .order("id")
+          .range(from, from + 999);
         if (error) throw error;
         rows.push(...(data ?? []));
         if (!data || data.length < 1000) break;
@@ -166,7 +196,14 @@ export const yearSessionsQuery = queryOptions({
   queryFn: async () => {
     const rows = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from("attendance_sessions").select("id, session_date, title, attendance_kind, is_open").gte("session_date", yearStart()).lte("session_date", todayISO()).order("session_date").order("id").range(from, from + 999);
+      const { data, error } = await supabase
+        .from("attendance_sessions")
+        .select("id, session_date, title, attendance_kind, is_open")
+        .gte("session_date", yearStart())
+        .lte("session_date", todayISO())
+        .order("session_date")
+        .order("id")
+        .range(from, from + 999);
       if (error) throw error;
       rows.push(...(data ?? []));
       if (!data || data.length < 1000) break;
@@ -188,7 +225,13 @@ export const yearRecordsQuery = queryOptions({
         .order("id")
         .range(from, from + 999);
       if (error) throw error;
-      all.push(...(data ?? []).map((r) => ({ session_id: r.session_id, youth_id: r.youth_id, status: r.status })));
+      all.push(
+        ...(data ?? []).map((r) => ({
+          session_id: r.session_id,
+          youth_id: r.youth_id,
+          status: r.status,
+        })),
+      );
       if (!data || data.length < 1000) break;
     }
     return all;
@@ -199,11 +242,19 @@ export const servantsQuery = queryOptions({
   queryKey: ["servants"],
   queryFn: async () => {
     const [profiles, roles] = await Promise.all([
-      collectRows((from, to) => supabase.from("profiles").select("*").order("full_name").order("id").range(from, to)),
-      collectRows((from, to) => supabase.from("user_roles").select("user_id, role").order("id").range(from, to)),
+      collectRows((from, to) =>
+        supabase.from("profiles").select("*").order("full_name").order("id").range(from, to),
+      ),
+      collectRows((from, to) =>
+        supabase.from("user_roles").select("user_id, role").order("id").range(from, to),
+      ),
     ]);
     const byUser = new Map<string, string[]>();
-    for (const r of roles) { const list = byUser.get(r.user_id) ?? []; list.push(r.role); byUser.set(r.user_id, list); }
+    for (const r of roles) {
+      const list = byUser.get(r.user_id) ?? [];
+      list.push(String(r.role));
+      byUser.set(r.user_id, list);
+    }
     return (profiles ?? []).map((p) => ({
       ...p,
       role: topRole(byUser.get(p.id) ?? []),
@@ -214,20 +265,43 @@ export const servantsQuery = queryOptions({
 export function useSetAttendance(sessionId: string | undefined) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ youthId, status }: { youthId: string; status: "present" | "absent" | "excused" | null }) => {
+    mutationFn: async ({
+      youthId,
+      status,
+    }: {
+      youthId: string;
+      status: "present" | "absent" | "excused" | null;
+    }) => {
       if (!sessionId) throw new Error("افتح اليوم أولاً");
-      const { data: session, error: sessionError } = await supabase.from("attendance_sessions").select("is_open").eq("id", sessionId).single();
+      const { data: session, error: sessionError } = await supabase
+        .from("attendance_sessions")
+        .select("is_open")
+        .eq("id", sessionId)
+        .single();
       if (sessionError) throw sessionError;
-      if (!canRecordAttendance(session)) throw new Error("اليوم مغلق؛ يجب أن يفتحه أمين الخدمة أولاً");
+      if (!canRecordAttendance(session)) {
+        throw new Error("اليوم مغلق؛ يجب أن يفتحه أمين الخدمة أولاً");
+      }
       if (status === null) {
-        const { error } = await supabase.from("attendance_records").delete().eq("session_id", sessionId).eq("youth_id", youthId);
+        const { error } = await supabase
+          .from("attendance_records")
+          .delete()
+          .eq("session_id", sessionId)
+          .eq("youth_id", youthId);
         if (error) throw error;
         return;
       }
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("يجب تسجيل الدخول");
       const { error } = await supabase.from("attendance_records").upsert(
-        { session_id: sessionId, youth_id: youthId, status, check_in_method: "manual", recorded_by: u.user.id, timestamp: new Date().toISOString() },
+        {
+          session_id: sessionId,
+          youth_id: youthId,
+          status,
+          check_in_method: "manual",
+          recorded_by: u.user.id,
+          timestamp: new Date().toISOString(),
+        },
         { onConflict: "session_id,youth_id" },
       );
       if (error) throw error;
@@ -242,22 +316,62 @@ export const staffYearRecordsQuery = queryOptions({
   queryFn: async () => {
     const all: { session_id: string; youth_id: string; status: string }[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from("staff_attendance_records").select("session_id, staff_id, status, attendance_sessions!inner(session_date)").gte("attendance_sessions.session_date", yearStart()).order("id").range(from, from + 999);
+      const { data, error } = await supabase
+        .from("staff_attendance_records")
+        .select("session_id, staff_id, status, attendance_sessions!inner(session_date)")
+        .gte("attendance_sessions.session_date", yearStart())
+        .order("id")
+        .range(from, from + 999);
       if (error) throw error;
-      all.push(...(data ?? []).map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status })));
+      all.push(
+        ...(data ?? []).map((r) => ({
+          session_id: r.session_id,
+          youth_id: r.staff_id,
+          status: r.status,
+        })),
+      );
       if (!data || data.length < 1000) break;
     }
     return all;
   },
 });
 
-export const personHistoryQuery = (id: string, staff = false) => queryOptions({
-  queryKey: [staff ? "staff-attendance" : "records", "history", id],
-  queryFn: async () => {
-    const sessions = await collectRows((from, to) => supabase.from("attendance_sessions").select("id, session_date, attendance_kind").lte("session_date", todayISO()).order("session_date", { ascending: false }).order("id").range(from, to));
-    const records = staff
-      ? (await collectRows((from, to) => supabase.from("staff_attendance_records").select("session_id, staff_id, status").eq("staff_id", id).order("id").range(from, to))).map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status }))
-      : await collectRows((from, to) => supabase.from("attendance_records").select("session_id, youth_id, status").eq("youth_id", id).order("id").range(from, to));
-    return { sessions, records };
-  },
-});
+export const personHistoryQuery = (id: string, staff = false) =>
+  queryOptions({
+    queryKey: [staff ? "staff-attendance" : "records", "history", id],
+    queryFn: async () => {
+      const sessions = await collectRows((from, to) =>
+        supabase
+          .from("attendance_sessions")
+          .select("id, session_date, attendance_kind")
+          .lte("session_date", todayISO())
+          .order("session_date", { ascending: false })
+          .order("id")
+          .range(from, to),
+      );
+      const records = staff
+        ? (
+            await collectRows((from, to) =>
+              supabase
+                .from("staff_attendance_records")
+                .select("session_id, staff_id, status")
+                .eq("staff_id", id)
+                .order("id")
+                .range(from, to),
+            )
+          ).map((r) => ({
+            session_id: r.session_id,
+            youth_id: r.staff_id,
+            status: r.status,
+          }))
+        : await collectRows((from, to) =>
+            supabase
+              .from("attendance_records")
+              .select("session_id, youth_id, status")
+              .eq("youth_id", id)
+              .order("id")
+              .range(from, to),
+          );
+      return { sessions, records };
+    },
+  });

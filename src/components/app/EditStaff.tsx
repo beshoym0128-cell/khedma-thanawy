@@ -48,12 +48,23 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
     mutationFn: async () => {
       if (!name.trim()) throw new Error("اكتب اسم الخادم");
       if (!me) throw new Error("يجب تسجيل الدخول");
-      const { error } = await supabase.rpc("edit_staff_profile", staffUpdate(me, staff, { name, grade, role }, account));
+
+      const payload = staffUpdate(me, staff, { name, grade, role }, account);
+      const safeRole: "admin" | "supervisor" | "servant" =
+        payload._role === "admin" || payload._role === "supervisor" || payload._role === "servant"
+          ? payload._role
+          : "servant";
+
+      const { error } = await supabase.rpc("edit_staff_profile", {
+        ...payload,
+        _role: safeRole,
+      });
       if (error) throw error;
+
       if (manage && sector !== (staff.sector ?? "")) {
         const { error: sectorError } = await supabase
           .from("profiles")
-          .update({ sector: sector || null })
+          .update({ sector: sector || null } as never)
           .eq("id", staff.id);
         if (sectorError) throw sectorError;
       }

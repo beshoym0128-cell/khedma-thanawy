@@ -21,7 +21,12 @@ export function EditYouth({ youth }: { youth: YouthRow }) {
       if (!canEditYouth(me, youth)) throw new Error("غير مسموح بتعديل هذا المخدوم");
       if (!form.full_name.trim()) throw new Error("اكتب اسم المخدوم");
       const payload = youthUpdate(form, youth, !!me?.hasFullAccess);
-      const { error } = await supabase.from("youth").update(payload).eq("id", youth.id).select("id").single();
+      const { error } = await supabase
+        .from("youth")
+        .update(payload as never)
+        .eq("id", youth.id)
+        .select("id")
+        .single();
       if (error) throw error;
     },
     onSuccess: async () => {

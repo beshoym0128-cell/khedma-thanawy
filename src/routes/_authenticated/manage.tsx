@@ -19,7 +19,7 @@ import { PagedList } from "@/components/app/PagedList";
 import { YearExport } from "@/components/app/YearExport";
 import { StaffAttendance } from "@/components/app/StaffAttendance";
 import { YouthFields } from "@/components/app/YouthFields";
-import { findDuplicateYouthName, youthForm, youthUpdate } from "@/lib/editing";
+import { findDuplicateYouthName, youthForm, youthUpdate, type YouthForm } from "@/lib/editing";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 
@@ -203,7 +203,7 @@ function AddYouth({
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const empty = (): YouthRow => ({
+  const emptyRow = (): YouthRow => ({
     id: "",
     full_name: "",
     phone: null,
@@ -217,7 +217,8 @@ function AddYouth({
     created_at: "",
     servant: null,
   });
-  const [f, setF] = useState(empty);
+  const empty = (): YouthForm => youthForm(emptyRow());
+  const [f, setF] = useState<YouthForm>(empty);
   const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
@@ -225,8 +226,8 @@ function AddYouth({
     setBusy(true);
     try {
       const id = crypto.randomUUID();
-      const payload = youthUpdate(f, { ...empty(), id }, true);
-      const { error } = await supabase.from("youth").insert({ id, ...payload });
+      const payload = youthUpdate(f, { ...emptyRow(), id }, true);
+      const { error } = await supabase.from("youth").insert({ id, ...payload } as never);
       if (error) throw error;
       toast.success("تمت الإضافة");
       setF(empty());
@@ -341,7 +342,7 @@ function ImportYouth({
       toast.error("مفيش بيانات");
       return;
     }
-    const { error } = await supabase.from("youth").insert(items);
+    const { error } = await supabase.from("youth").insert(items as never);
     if (error) {
       toast.error(error.message);
       return;

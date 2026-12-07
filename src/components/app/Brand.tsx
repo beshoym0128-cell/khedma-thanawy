@@ -1,9 +1,12 @@
-import churchLogo from "@/assets/church-logo.asset.json";
-import dioceseLogo from "@/assets/diocese-logo.asset.json";
-
 const SANAD_LOGO_SRC = "/logo-sanad.png";
+const CHURCH_LOGO_SRC = "/church-logo.png";
+const DIOCESE_LOGO_SRC = "/diocese-logo.png";
 
 export function Brand({ compact = false }: { compact?: boolean }) {
+  const hideOnError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.style.display = "none";
+  };
+
   return (
     <div
       className={
@@ -15,6 +18,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       <img
         src={SANAD_LOGO_SRC}
         alt="شعار سند — مطرانية شبين القناطر وتوابعها وكنيسة العذراء والملاك ميخائيل"
+        onError={hideOnError}
         className={
           compact
             ? "size-12 shrink-0 rounded-xl object-cover sm:size-16"
@@ -46,15 +50,17 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         }
       >
         <img
-          src={churchLogo.url}
+          src={CHURCH_LOGO_SRC}
           alt="شعار كنيسة السيدة العذراء والملاك ميخائيل"
           title="كنيسة السيدة العذراء والملاك ميخائيل"
+          onError={hideOnError}
           className={compact ? "size-10 shrink-0 rounded-full object-contain sm:size-12" : "size-20 rounded-full object-contain"}
         />
         <img
-          src={dioceseLogo.url}
+          src={DIOCESE_LOGO_SRC}
           alt="شعار مطرانية شبين القناطر وتوابعها"
           title="مطرانية شبين القناطر وتوابعها"
+          onError={hideOnError}
           className={compact ? "size-10 shrink-0 rounded-full object-contain sm:size-12" : "size-20 rounded-full object-contain"}
         />
       </div>
