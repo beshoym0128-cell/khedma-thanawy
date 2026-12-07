@@ -1,4 +1,4 @@
-import type { Me, Role, YouthRow } from "./queries";
+import { canAssignRole, type Me, type Role, type YouthRow } from "./queries";
 import type { Grade } from "./attendance";
 import { normalizeNationalId, type SectorKey } from "./ministry";
 
@@ -72,6 +72,9 @@ export function staffUpdate(
     throw new Error("غير مسموح بتعديل هذا الخادم");
   }
   const manage = me.hasFullAccess && !account;
+  if (manage && staff.id !== me.id && form.role !== staff.role && !canAssignRole(me.role, form.role)) {
+    throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
+  }
   return {
     _id: staff.id,
     _full_name: form.name.trim(),
