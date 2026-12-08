@@ -24,7 +24,7 @@ type Staff = {
   is_active?: boolean;
 };
 
-const ROLE_OPTIONS: Role[] = ["servant", "sector_lead", "admin", "developer"];
+const ROLE_OPTIONS: Role[] = ["servant", "admin", "sector_lead", "developer"];
 
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
@@ -38,7 +38,14 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const [isActive, setIsActive] = useState(staff.is_active ?? true);
   const [error, setError] = useState("");
   const prefix = useId();
-  const manage = !!me?.hasFullAccess && !account;
+
+  const hasAllSectorsAccess = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const canManageStaff =
+    !account &&
+    !!me &&
+    (hasAllSectorsAccess ||
+      (!!me.isAdmin && (!me.sector || !staff.sector || staff.sector === me.sector)));
+
   const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
 
   const refreshStaffData = async () => {
@@ -49,11 +56,12 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
     mutationFn: async () => {
       if (!name.trim()) throw new Error("اكتب اسم الخادم");
       if (!me) throw new Error("يجب تسجيل الدخول");
-      if (manage && staff.id !== me.id && !canAssignRole(me.role, role)) {
+      if (canManageStaff && staff.id !== me.id && !canAssignRole(me.role, role)) {
         throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
       }
 
-      const payload = staffUpdate(me, staff, { name, grade, role }, account);
+      const actorForUpdate = canManageStaff && !me.hasFullAccess ? { ...me, hasFullAccess: true } : me;
+      const payload = staffUpdate(actorForUpdate, staff, { name, grade, role }, account);
       const safeRole: "admin" | "supervisor" | "servant" =
         payload._role === "admin" || payload._role === "supervisor" || payload._role === "servant"
           ? payload._role
@@ -65,13 +73,18 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
       });
       if (error) throw error;
 
-      if (manage && sector !== (staff.sector ?? "")) {
-        const { error: sectorError } = await supabase
-          .from("profiles")
-          .update({ sector: sector || null } as never)
-          .eq("id", staff.id);
-        if (sectorError) throw sectorError;
-      }
+      const stageValue = grade === "all" ? null : grade;
+      const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
+
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: name.trim(),
+          stage: stageValue,
+          ...(canManageStaff ? { sector: nextSector } : {}),
+        } as never)
+        .eq("id", staff.id);
+      if (profileError) throw profileError;
     },
     onSuccess: async () => {
       await refreshStaffData();
@@ -107,7 +120,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
 
   const busy = save.isPending || statusMutation.isPending;
 
-  if (!me || (!me.hasFullAccess && me.id !== staff.id)) return null;
+  if (!me || (!canManageStaff && me.id !== staff.id)) return null;
 
   return (
     <Dialog
@@ -164,19 +177,19 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
               {staff.email}
             </p>
           </div>
-          {manage && (
+          {canManageStaff && (
             <>
               <div className="space-y-1">
                 <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
                 <select
                   id={`${prefix}-sector`}
-                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
                   value={sector}
-                  disabled={busy}
+                  disabled={busy || (!hasAllSectorsAccess && !!me.sector)}
                   onChange={(e) => setSector(e.target.value)}
                 >
-                  <option value="">كل القطاعات / لم يحدد</option>
-                  {SECTORS.map((s) => (
+                  {hasAllSectorsAccess && <option value="">كل القطاعات / لم يحدد</option>}
+                  {(hasAllSectorsAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
                     <option key={s} value={s}>
                       {SECTOR_LABEL[s]}
                     </option>
