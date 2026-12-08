@@ -31,7 +31,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(staff.full_name);
-  const [grade, setGrade] = useState(staff.stage ?? "all");
+  const [grade, setGrade] = useState(staff.stage ?? staff.assigned_grade ?? "all");
   const [sector, setSector] = useState<string>(staff.sector ?? "");
   const [role, setRole] = useState<Role>(staff.role);
   const [isApproved, setIsApproved] = useState(staff.is_approved ?? true);
@@ -60,6 +60,9 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
       }
 
+      const stageValue = grade === "all" ? null : grade;
+      const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
+
       const actorForUpdate = canManageStaff && !me.hasFullAccess ? { ...me, hasFullAccess: true } : me;
       const payload = staffUpdate(actorForUpdate, staff, { name, grade, role }, account);
       const safeRole: "admin" | "supervisor" | "servant" =
@@ -67,20 +70,18 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
           ? payload._role
           : "servant";
 
-      const { error } = await supabase.rpc("edit_staff_profile", {
+      const { error: rpcError } = await supabase.rpc("edit_staff_profile", {
         ...payload,
         _role: safeRole,
       });
-      if (error) throw error;
-
-      const stageValue = grade === "all" ? null : grade;
-      const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
+      if (rpcError) throw rpcError;
 
       const { error: profileError } = await supabase
         .from("profiles")
         .update({
           full_name: name.trim(),
           stage: stageValue,
+          assigned_grade: stageValue ?? "all",
           ...(canManageStaff ? { sector: nextSector } : {}),
         } as never)
         .eq("id", staff.id);
@@ -129,7 +130,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         if (busy) return;
         if (value) {
           setName(staff.full_name);
-          setGrade(staff.stage ?? "all");
+          setGrade(staff.stage ?? staff.assigned_grade ?? "all");
           setSector(staff.sector ?? "");
           const initialRole = canAssignRole(me.role, staff.role) ? staff.role : availableRoles[0] ?? "servant";
           setRole(initialRole);
