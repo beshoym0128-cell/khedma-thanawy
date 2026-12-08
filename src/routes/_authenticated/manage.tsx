@@ -14,12 +14,13 @@ import { GRADES, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { EditYouth } from "@/components/app/EditYouth";
 import { EditStaff } from "@/components/app/EditStaff";
+import { AddStaff } from "@/components/app/AddStaff";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { PagedList } from "@/components/app/PagedList";
 import { YearExport } from "@/components/app/YearExport";
 import { StaffAttendance } from "@/components/app/StaffAttendance";
 import { YouthFields } from "@/components/app/YouthFields";
-import { findDuplicateYouthName, youthForm, youthUpdate } from "@/lib/editing";
+import { findDuplicateYouthName, youthUpdate } from "@/lib/editing";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
 
@@ -42,17 +43,18 @@ const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 
 function ManagePage() {
   const { data: me } = useMe();
   if (!me) return <p className="text-muted-foreground">جاري التحميل…</p>;
-  const canManage = !!me.hasFullAccess || !!me.isSectorLead;
+  const hasAllSectorsAccess = !!me.hasFullAccess || !!me.isSectorLead;
+  const canManage = hasAllSectorsAccess || !!me.isAdmin;
   if (!canManage) return <p className="text-muted-foreground">الصفحة دي لأمين الخدمة أو أمين القطاع بس.</p>;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">إدارة الخدمة</h1>
-      {me.hasFullAccess && <YearExport />}
+      {hasAllSectorsAccess && <YearExport />}
       <Tabs defaultValue="youth">
-        <TabsList className={`grid w-full ${me.isAdmin ? "grid-cols-3" : "grid-cols-2"}`}>
+        <TabsList className={`grid w-full ${canManage ? "grid-cols-3" : "grid-cols-2"}`}>
           <TabsTrigger value="youth">المخدومين</TabsTrigger>
           <TabsTrigger value="servants">الخدام</TabsTrigger>
-          {me.isAdmin && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}
+          {canManage && <TabsTrigger value="staff-attendance">حضور الخدام</TabsTrigger>}
         </TabsList>
         <TabsContent value="youth">
           <YouthAdmin />
@@ -60,7 +62,7 @@ function ManagePage() {
         <TabsContent value="servants">
           <ServantsAdmin />
         </TabsContent>
-        {me.isAdmin && (
+        {canManage && (
           <TabsContent value="staff-attendance">
             <StaffAttendance />
           </TabsContent>
@@ -80,16 +82,21 @@ function YouthAdmin() {
   const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
   const [stage, setStage] = useState<Grade | "all">("all");
 
-  const effectiveSector: SectorKey | "all" = me?.hasFullAccess
+  const hasAllSectorsAccess = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const effectiveSector: SectorKey | "all" = hasAllSectorsAccess
     ? sectorFilter
-    : me?.isSectorLead && me.sector
+    : me?.sector
       ? me.sector
       : "all";
 
   const scopedYouth = youth.filter((y) => {
     if (!me) return false;
-    if (me.hasFullAccess) return true;
-    if (me.isSectorLead && me.sector) return y.sector === me.sector;
+    if (hasAllSectorsAccess) return true;
+    if (me.isAdmin) {
+      if (me.sector && y.sector && y.sector !== me.sector) return false;
+      if (me.stage && me.stage !== "all" && y.grade !== me.stage) return false;
+      return true;
+    }
     return false;
   });
 
@@ -119,7 +126,7 @@ function YouthAdmin() {
         />
       </div>
 
-      {me?.hasFullAccess && (
+      {hasAllSectorsAccess && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="فلترة القطاع">
           {(["all", ...SECTORS] as const).map((s) => (
             <Button
@@ -402,14 +409,33 @@ function ImportYouth({
 }
 
 function ServantsAdmin() {
+  const { data: me } = useMe();
   const { data: all = [] } = useQuery(servantsQuery);
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["servants"] });
   const [q, setQ] = useState("");
-  const servants = all.filter((s) => matchesSearch(q, s.full_name, s.email, s.phone));
+
+  const hasAllSectorsAccess = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const scopedStaff = all.filter((s) => {
+    if (!me) return false;
+    if (hasAllSectorsAccess) return true;
+    if (me.isAdmin) {
+      const sSector = (s as { sector?: SectorKey | null }).sector ?? null;
+      if (me.sector && sSector && sSector !== me.sector) return false;
+      return true;
+    }
+    return false;
+  });
+
+  const servants = scopedStaff.filter((s) => matchesSearch(q, s.full_name, s.email, s.phone));
   return (
     <div className="space-y-2 pt-2">
-      <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم أو البريد…" />
+      <div className="flex items-center justify-between gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم أو البريد…" />
+        <AddStaff defaultSector={me?.sector ?? null} onDone={refresh} />
+      </div>
       <p className="text-sm text-muted-foreground">
-        الخدام بيسجلوا حساب من صفحة الدخول، وبعدها توزع عليهم المخدومين من تبويب المخدومين.
+        يمكنك إضافة خادم جديد مباشرةً وتحديد القطاع والمرحلة والصلاحية، وتوزيع المخدومين عليه من تبويب المخدومين.
       </p>
       {servants.map((s) => {
         const sectorKey = (s as { sector?: SectorKey | null }).sector ?? null;
