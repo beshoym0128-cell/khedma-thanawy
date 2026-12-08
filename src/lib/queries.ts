@@ -8,27 +8,27 @@ import { canRecordAttendance, type AttendanceKind, type SectorKey } from "./mini
 
 export type Role = "admin" | "sector_lead" | "servant" | "developer";
 export const ROLE_LABEL: Record<Role, string> = {
-  admin: "أمين عام الخدمة",
-  sector_lead: "أمين قطاع",
+  admin: "أمين خدمة",
+  sector_lead: "أمين عام القطاع",
   servant: "خادم",
   developer: "مبرمج",
 };
 
 export function hasGlobalAccess(roles: string[]) {
-  return roles.includes("admin") || roles.includes("developer");
+  return roles.includes("sector_lead") || roles.includes("developer");
 }
 
 export function topRole(roles: string[]): Role {
   if (roles.includes("developer")) return "developer";
-  if (roles.includes("admin")) return "admin";
   if (roles.includes("sector_lead")) return "sector_lead";
+  if (roles.includes("admin")) return "admin";
   return "servant";
 }
 
 export const ROLE_RANK: Record<Role, number> = {
   servant: 0,
-  sector_lead: 1,
-  admin: 2,
+  admin: 1,
+  sector_lead: 2,
   developer: 3,
 };
 
@@ -46,7 +46,7 @@ export interface Me {
   sector: SectorKey | null;
   isAdmin: boolean;
   isSectorLead: boolean;
-  /** General admin or developer: sees all sectors, grades, and staff data */
+  /** Sector lead or developer: sees all sectors, grades, and staff data */
   hasFullAccess: boolean;
   role: Role;
 }
@@ -65,6 +65,9 @@ export const meQuery = queryOptions({
     const roleList = (roles ?? []).map((r) => String(r.role));
     const profileRecord = p as Record<string, unknown> | null;
     const profileSector = (profileRecord?.["sector"] as SectorKey | null) ?? null;
+    const isSectorLead = roleList.includes("sector_lead");
+    const isDeveloper = roleList.includes("developer");
+    const isAdmin = roleList.includes("admin") || isSectorLead || isDeveloper;
     return {
       id: u.user.id,
       email: u.user.email ?? null,
@@ -73,8 +76,8 @@ export const meQuery = queryOptions({
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
       sector: profileSector,
-      isAdmin: roleList.includes("admin") || roleList.includes("developer"),
-      isSectorLead: roleList.includes("sector_lead"),
+      isAdmin,
+      isSectorLead,
       hasFullAccess: hasGlobalAccess(roleList),
       role: topRole(roleList),
     };
