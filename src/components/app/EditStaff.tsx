@@ -49,7 +49,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
 
   const refreshStaffData = async () => {
-    await Promise.all(["me", "servants", "youth"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+    await qc.invalidateQueries();
   };
 
   const save = useMutation({
@@ -61,6 +61,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
       }
 
       const stageValue = grade === "all" ? null : grade;
+      const assignedGradeValue = grade === "all" ? "all" : grade;
       const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
 
       const actorForUpdate = canManageStaff && !me.hasFullAccess ? { ...me, hasFullAccess: true } : me;
@@ -81,7 +82,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         .update({
           full_name: name.trim(),
           stage: stageValue,
-          assigned_grade: stageValue ?? "all",
+          assigned_grade: assignedGradeValue,
           ...(canManageStaff ? { sector: nextSector } : {}),
         } as never)
         .eq("id", staff.id);
