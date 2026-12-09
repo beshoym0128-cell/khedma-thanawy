@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ROLE_LABEL, useMe, type Role } from "@/lib/queries";
+import { ROLE_LABEL, canAssignRole, useMe, type Role } from "@/lib/queries";
 import { GRADES, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { staffUpdate } from "@/lib/editing";
@@ -24,50 +24,69 @@ type Staff = {
   is_active?: boolean;
 };
 
-const ROLE_OPTIONS: Role[] = ["servant", "supervisor", "sector_lead", "admin", "developer"];
+const ROLE_OPTIONS: Role[] = ["servant", "admin", "sector_lead", "developer"];
 
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(staff.full_name);
-  const [grade, setGrade] = useState(staff.stage ?? "all");
+  const [grade, setGrade] = useState(staff.stage ?? staff.assigned_grade ?? "all");
   const [sector, setSector] = useState<string>(staff.sector ?? "");
   const [role, setRole] = useState<Role>(staff.role);
   const [isApproved, setIsApproved] = useState(staff.is_approved ?? true);
   const [isActive, setIsActive] = useState(staff.is_active ?? true);
   const [error, setError] = useState("");
   const prefix = useId();
-  const manage = !!me?.hasFullAccess && !account;
+
+  const hasAllSectorsAccess = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const canManageStaff =
+    !account &&
+    !!me &&
+    (hasAllSectorsAccess ||
+      (!!me.isAdmin && (!me.sector || !staff.sector || staff.sector === me.sector)));
+
+  const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
 
   const refreshStaffData = async () => {
-    await Promise.all(["me", "servants", "youth"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+    await qc.invalidateQueries();
   };
 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error("اكتب اسم الخادم");
       if (!me) throw new Error("يجب تسجيل الدخول");
+      if (canManageStaff && staff.id !== me.id && !canAssignRole(me.role, role)) {
+        throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
+      }
 
-      const payload = staffUpdate(me, staff, { name, grade, role }, account);
+      const stageValue = grade === "all" ? null : grade;
+      const assignedGradeValue = grade === "all" ? "all" : grade;
+      const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
+
+      const actorForUpdate = canManageStaff && !me.hasFullAccess ? { ...me, hasFullAccess: true } : me;
+      const payload = staffUpdate(actorForUpdate, staff, { name, grade, role }, account);
       const safeRole: "admin" | "supervisor" | "servant" =
         payload._role === "admin" || payload._role === "supervisor" || payload._role === "servant"
           ? payload._role
           : "servant";
 
-      const { error } = await supabase.rpc("edit_staff_profile", {
+      const { error: rpcError } = await supabase.rpc("edit_staff_profile", {
         ...payload,
         _role: safeRole,
       });
-      if (error) throw error;
+      if (rpcError) throw rpcError;
 
-      if (manage && sector !== (staff.sector ?? "")) {
-        const { error: sectorError } = await supabase
-          .from("profiles")
-          .update({ sector: sector || null } as never)
-          .eq("id", staff.id);
-        if (sectorError) throw sectorError;
-      }
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: name.trim(),
+          stage: stageValue,
+          assigned_grade: assignedGradeValue,
+          ...(canManageStaff ? { sector: nextSector } : {}),
+        } as never)
+        .eq("id", staff.id);
+      if (profileError) throw profileError;
     },
     onSuccess: async () => {
       await refreshStaffData();
@@ -103,7 +122,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
 
   const busy = save.isPending || statusMutation.isPending;
 
-  if (!me || (!me.hasFullAccess && me.id !== staff.id)) return null;
+  if (!me || (!canManageStaff && me.id !== staff.id)) return null;
 
   return (
     <Dialog
@@ -112,9 +131,10 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         if (busy) return;
         if (value) {
           setName(staff.full_name);
-          setGrade(staff.stage ?? "all");
+          setGrade(staff.stage ?? staff.assigned_grade ?? "all");
           setSector(staff.sector ?? "");
-          setRole(staff.role);
+          const initialRole = canAssignRole(me.role, staff.role) ? staff.role : availableRoles[0] ?? "servant";
+          setRole(initialRole);
           setIsApproved(staff.is_approved ?? true);
           setIsActive(staff.is_active ?? true);
           setError("");
@@ -159,19 +179,19 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
               {staff.email}
             </p>
           </div>
-          {manage && (
+          {canManageStaff && (
             <>
               <div className="space-y-1">
                 <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
                 <select
                   id={`${prefix}-sector`}
-                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
                   value={sector}
-                  disabled={busy}
+                  disabled={busy || (!hasAllSectorsAccess && !!me.sector)}
                   onChange={(e) => setSector(e.target.value)}
                 >
-                  <option value="">كل القطاعات / لم يحدد</option>
-                  {SECTORS.map((s) => (
+                  {hasAllSectorsAccess && <option value="">كل القطاعات / لم يحدد</option>}
+                  {(hasAllSectorsAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
                     <option key={s} value={s}>
                       {SECTOR_LABEL[s]}
                     </option>
@@ -204,10 +224,10 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   disabled={busy || staff.id === me.id}
                   onChange={(e) => {
                     const value = e.target.value as Role;
-                    if (ROLE_OPTIONS.includes(value)) setRole(value);
+                    if (availableRoles.includes(value)) setRole(value);
                   }}
                 >
-                  {ROLE_OPTIONS.map((r) => (
+                  {availableRoles.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_LABEL[r]}
                     </option>
