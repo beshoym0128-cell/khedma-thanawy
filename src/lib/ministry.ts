@@ -44,6 +44,56 @@ export function canViewStage(
   return !!me && (me.hasFullAccess || me.stage === grade);
 }
 
+export function canViewYouth(
+  me:
+    | {
+        hasFullAccess: boolean;
+        isAdmin?: boolean;
+        sector?: SectorKey | null;
+        stage: string | null;
+      }
+    | null
+    | undefined,
+  youth: { grade: Grade; sector?: SectorKey | null },
+): boolean {
+  if (!me) return false;
+  if (me.hasFullAccess) return true;
+  if (me.sector && youth.sector && youth.sector !== me.sector) return false;
+  if (me.isAdmin) {
+    return !me.stage || me.stage === 'all' || youth.grade === me.stage;
+  }
+  return !!me.stage && me.stage !== 'all' && youth.grade === me.stage;
+}
+
+export function canViewStaff(
+  me:
+    | {
+        id: string;
+        hasFullAccess: boolean;
+        isAdmin?: boolean;
+        sector?: SectorKey | null;
+        stage?: string | null;
+      }
+    | null
+    | undefined,
+  staff: {
+    id: string;
+    sector?: SectorKey | null;
+    stage?: string | null;
+    role?: string;
+  },
+): boolean {
+  if (!me) return false;
+  if (me.hasFullAccess) return true;
+  if (!me.isAdmin) return staff.id === me.id;
+  if (staff.role === 'developer' || staff.role === 'sector_lead') return false;
+  if (me.sector && staff.sector && staff.sector !== me.sector) return false;
+  if (me.stage && me.stage !== 'all' && staff.stage && staff.stage !== 'all' && staff.stage !== me.stage) {
+    return false;
+  }
+  return true;
+}
+
 export function canManageSession(me: { isAdmin: boolean } | null | undefined) {
   return me?.isAdmin === true;
 }

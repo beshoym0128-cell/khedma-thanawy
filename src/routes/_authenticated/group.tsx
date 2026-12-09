@@ -8,7 +8,7 @@ import { StatusChip } from "@/components/app/StatusChip";
 import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADES, waNumber, type Grade } from "@/lib/attendance";
-import { SECTORS, SECTOR_LABEL, canViewStage, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
+import { SECTORS, SECTOR_LABEL, canViewYouth, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { cn } from "@/lib/utils";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
@@ -44,21 +44,10 @@ function GroupPage() {
 
   const effectiveSector: SectorKey | "all" = me?.hasFullAccess
     ? sectorFilter
-    : me?.isSectorLead && me.sector
-      ? me.sector
-      : "all";
+    : me?.sector ?? "all";
 
   const mine = youth
-    .filter((y) => {
-      if (!me) return false;
-      if (me.hasFullAccess) return true;
-      if (me.isSectorLead && me.sector) {
-        const sectorMatch = y.sector === me.sector;
-        const stageMatch = !me.stage || me.stage === "all" || y.grade === me.stage;
-        return sectorMatch && stageMatch;
-      }
-      return canViewStage(me, y.grade);
-    })
+    .filter((y) => canViewYouth(me, y))
     .filter((y) => effectiveSector === "all" || y.sector === effectiveSector)
     .filter((y) => grade === "all" || y.grade === grade)
     .filter((y) => matchesSearch(q, y.full_name, y.phone, y.parent_phone));
@@ -70,12 +59,13 @@ function GroupPage() {
   const list = mine.filter((y) => filter === "all" || (filter === "present" ? statusOf(y.id) === "present" : statusOf(y.id) !== "present"));
 
   const tabs: [Filter, string][] = [["all", "الكل"], ["present", "حاضر اليوم"], ["absent", "غائب اليوم"]];
-  const canFilterAll = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const canFilterGrades = !!me?.hasFullAccess || (!!me?.isAdmin && (!me.stage || me.stage === "all"));
+  const showMeta = !!me?.hasFullAccess || !!me?.isAdmin;
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">
-        {me?.hasFullAccess ? "كل المخدومين" : me?.isSectorLead && me.sector ? `مخدومي ${SECTOR_LABEL[me.sector]}` : "مجموعتي"}
+        {me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin && me.sector ? `مخدومي ${SECTOR_LABEL[me.sector]}` : "مجموعتي"}
       </h1>
       <SessionBanner />
       <SearchBox value={q} onChange={setQ} />
@@ -98,7 +88,7 @@ function GroupPage() {
         </div>
       )}
 
-      {canFilterAll && (
+      {canFilterGrades && (
         <div className="flex gap-2 overflow-x-auto">
           {(["all", ...GRADES] as const).map((g) => (
             <Button
@@ -151,7 +141,7 @@ function GroupPage() {
                     <p className="text-xs text-muted-foreground">
                       {stageName}
                       {me?.hasFullAccess && sectorName ? ` • ${sectorName}` : ""}
-                      {canFilterAll && y.servant ? ` • ${y.servant.full_name}` : ""}
+                      {showMeta && y.servant ? ` • ${y.servant.full_name}` : ""}
                     </p>
                   </div>
                 </Link>

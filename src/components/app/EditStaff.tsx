@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ROLE_LABEL, canAssignRole, useMe, type Role } from "@/lib/queries";
 import { GRADES, type Grade } from "@/lib/attendance";
-import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
+import { SECTORS, SECTOR_LABEL, canViewStaff, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { staffUpdate } from "@/lib/editing";
 
 type Staff = {
@@ -39,12 +39,12 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
   const [error, setError] = useState("");
   const prefix = useId();
 
-  const hasAllSectorsAccess = !!me?.hasFullAccess || !!me?.isSectorLead;
+  const hasFullAccess = !!me?.hasFullAccess;
   const canManageStaff =
     !account &&
     !!me &&
-    (hasAllSectorsAccess ||
-      (!!me.isAdmin && (!me.sector || !staff.sector || staff.sector === me.sector)));
+    (hasFullAccess ||
+      (!!me.isAdmin && canViewStaff(me, staff) && canAssignRole(me.role, staff.role)));
 
   const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
 
@@ -62,28 +62,31 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
 
       const stageValue = grade === "all" ? null : grade;
       const assignedGradeValue = grade === "all" ? "all" : grade;
-      const nextSector = canManageStaff ? sector || null : staff.sector ?? null;
+      const nextSector = canManageStaff && hasFullAccess ? sector || null : staff.sector ?? me.sector ?? null;
 
-      const actorForUpdate = canManageStaff && !me.hasFullAccess ? { ...me, hasFullAccess: true } : me;
-      const payload = staffUpdate(actorForUpdate, staff, { name, grade, role }, account);
-      const safeRole: "admin" | "supervisor" | "servant" =
-        payload._role === "admin" || payload._role === "supervisor" || payload._role === "servant"
-          ? payload._role
-          : "servant";
+      const payload = staffUpdate(me, staff, { name, grade, role }, account);
+      const rpcPayload =
+        payload._role !== undefined
+          ? {
+              ...payload,
+              _role: payload._role as never,
+            }
+          : payload;
 
-      const { error: rpcError } = await supabase.rpc("edit_staff_profile", {
-        ...payload,
-        _role: safeRole,
-      });
+      const { error: rpcError } = await supabase.rpc("edit_staff_profile", rpcPayload as never);
       if (rpcError) throw rpcError;
 
       const { error: profileError } = await supabase
         .from("profiles")
         .update({
           full_name: name.trim(),
-          stage: stageValue,
-          assigned_grade: assignedGradeValue,
-          ...(canManageStaff ? { sector: nextSector } : {}),
+          ...(canManageStaff
+            ? {
+                stage: stageValue,
+                assigned_grade: assignedGradeValue,
+                sector: nextSector,
+              }
+            : {}),
         } as never)
         .eq("id", staff.id);
       if (profileError) throw profileError;
@@ -187,11 +190,11 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   id={`${prefix}-sector`}
                   className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
                   value={sector}
-                  disabled={busy || (!hasAllSectorsAccess && !!me.sector)}
+                  disabled={busy || (!hasFullAccess && !!me.sector)}
                   onChange={(e) => setSector(e.target.value)}
                 >
-                  {hasAllSectorsAccess && <option value="">كل القطاعات / لم يحدد</option>}
-                  {(hasAllSectorsAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
+                  {hasFullAccess && <option value="">كل القطاعات / لم يحدد</option>}
+                  {(hasFullAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
                     <option key={s} value={s}>
                       {SECTOR_LABEL[s]}
                     </option>

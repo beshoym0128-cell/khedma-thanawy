@@ -62,7 +62,7 @@ function AuthPage() {
         if (error) throw error;
 
         const userId = data.user?.id;
-        if (userId) {
+        if (data.session && userId) {
           await supabase
             .from("profiles")
             .upsert(

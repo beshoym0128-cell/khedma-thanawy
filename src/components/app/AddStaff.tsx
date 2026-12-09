@@ -15,10 +15,10 @@ import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/li
 const ROLE_OPTIONS: Role[] = ["servant", "admin", "sector_lead", "developer"];
 
 function createTransientAuthClient() {
-  const url = import.meta.env.VITE_SUPABASE_URL as string;
+  const url = import.meta.env["VITE_SUPABASE_URL"] as string;
   const key =
-    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string) ||
-    (import.meta.env.VITE_SUPABASE_ANON_KEY as string);
+    (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string) ||
+    (import.meta.env["VITE_SUPABASE_ANON_KEY"] as string);
   return createClient(url, key, {
     auth: {
       persistSession: false,
@@ -49,13 +49,16 @@ export function AddStaff({
   const [error, setError] = useState("");
 
   const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
+  const defaultGrade = me?.stage && me.stage !== "all" ? me.stage : "all";
+  const lockSector = !me?.hasFullAccess && !!me?.sector;
+  const lockGrade = !me?.hasFullAccess && !!me?.stage && me.stage !== "all";
 
   const resetForm = () => {
     setFullName("");
     setEmail("");
     setPassword("");
-    setSector(defaultSector ?? "");
-    setGrade("all");
+    setSector(defaultSector ?? me?.sector ?? "");
+    setGrade(defaultGrade);
     setRole(availableRoles.includes("servant") ? "servant" : availableRoles[0] ?? "servant");
     setError("");
   };
@@ -87,8 +90,10 @@ export function AddStaff({
         throw new Error("تعذر إنشاء حساب المستخدم");
       }
 
-      const stageValue = grade === "all" ? null : grade;
-      const sectorValue = sector || null;
+      const effectiveSector = lockSector ? me?.sector ?? "" : sector;
+      const effectiveGrade = lockGrade ? defaultGrade : grade;
+      const stageValue = effectiveGrade === "all" ? null : effectiveGrade;
+      const sectorValue = effectiveSector || null;
 
       const { error: profileError } = await supabase
         .from("profiles")
@@ -99,7 +104,7 @@ export function AddStaff({
             email: email.trim(),
             sector: sectorValue,
             stage: stageValue,
-            assigned_grade: grade,
+            assigned_grade: effectiveGrade,
             is_approved: true,
             is_active: true,
           } as never,
@@ -134,7 +139,7 @@ export function AddStaff({
     },
   });
 
-  if (!me || (!me.hasFullAccess && !me.isSectorLead)) return null;
+  if (!me || (!me.hasFullAccess && !me.isAdmin)) return null;
 
   return (
     <Dialog
@@ -208,13 +213,13 @@ export function AddStaff({
             <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
             <select
               id={`${prefix}-sector`}
-              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
               value={sector}
-              disabled={createStaff.isPending}
+              disabled={createStaff.isPending || lockSector}
               onChange={(e) => setSector(e.target.value)}
             >
-              <option value="">كل القطاعات / لم يحدد</option>
-              {SECTORS.map((s) => (
+              {!lockSector && <option value="">كل القطاعات / لم يحدد</option>}
+              {(lockSector && me?.sector ? [me.sector] : SECTORS).map((s) => (
                 <option key={s} value={s}>
                   {SECTOR_LABEL[s]}
                 </option>
@@ -226,9 +231,9 @@ export function AddStaff({
             <Label htmlFor={`${prefix}-grade`}>المرحلة</Label>
             <select
               id={`${prefix}-grade`}
-              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
               value={grade}
-              disabled={createStaff.isPending}
+              disabled={createStaff.isPending || lockGrade}
               onChange={(e) => setGrade(e.target.value)}
             >
               <option value="all">لم تحدد مرحلة</option>

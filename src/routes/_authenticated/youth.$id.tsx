@@ -8,8 +8,8 @@ import { EditYouth } from "@/components/app/EditYouth";
 import { AttendanceHistory, AttendanceSummary } from "@/components/app/AttendanceSummary";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
-import { useYouth, personHistoryQuery, type YouthRow } from "@/lib/queries";
-import { gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
+import { useYouth, useMe, personHistoryQuery, type YouthRow } from "@/lib/queries";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
 
 export const Route = createFileRoute("/_authenticated/youth/$id")({
   head: () => ({
@@ -55,6 +55,7 @@ async function drawCard(canvas: HTMLCanvasElement, y: YouthRow) {
 function YouthPage() {
   const navigate = useNavigate();
   const { id } = Route.useParams();
+  const { data: me } = useMe();
   const { data: youth = [], isLoading } = useYouth();
   const { data: history, isPending: historyPending, error: historyError } = useQuery(personHistoryQuery(id));
   const sessions = history?.sessions ?? [];
@@ -64,7 +65,7 @@ function YouthPage() {
   useEffect(() => { if (y && canvasRef.current) void drawCard(canvasRef.current, y); }, [y]);
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-card" />;
-  if (!y) return <p className="text-muted-foreground">المخدوم غير موجود أو مش في مجموعتك.</p>;
+  if (!y || !canViewYouth(me, y)) return <p className="text-muted-foreground">المخدوم غير موجود أو خارج نطاق خدمتك.</p>;
 
   const fileName = `QR-${y.full_name}.png`;
   const youthName = y.full_name;

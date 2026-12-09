@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, CameraOff, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Camera, CameraOff, CheckCircle2, XCircle, AlertCircle, UserCheck } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { type Grade } from "@/lib/attendance";
-import { canViewStage, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/scan")({
@@ -52,6 +53,7 @@ function beep(ok: boolean) {
 }
 
 function ScanPage() {
+  const { data: me } = useMe();
   const { data: session } = useTodaySession();
   const [running, setRunning] = useState(false);
   const [fb, setFb] = useState<Feedback | null>(null);
@@ -115,6 +117,13 @@ function ScanPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-black">تسجيل الحضور</h1>
       <SessionBanner />
+      {!session && (
+        <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">
+          {me?.isAdmin
+            ? "افتح اليوم من الزر بالأعلى قبل مسح الكروت أو التسجيل اليدوي."
+            : "التسجيل متوقف حالياً حتى يفتح أمين الخدمة اليوم."}
+        </p>
+      )}
       {session && (
         <>
           <div className="relative overflow-hidden rounded-3xl border-2 border-primary/40 bg-card">
@@ -182,35 +191,62 @@ function ManualCheckIn({ sessionId, open }: { sessionId: string; open: boolean }
   const { data: records = [] } = useQuery(sessionRecordsQuery(sessionId));
   const set = useSetAttendance(sessionId);
 
-  const allowedYouth = youth.filter((y) => {
-    if (!me) return false;
-    if (me.hasFullAccess) return true;
-    if (me.isSectorLead && me.sector) {
-      const sectorMatch = y.sector === me.sector;
-      const stageMatch = !me.stage || me.stage === "all" || y.grade === me.stage;
-      return sectorMatch && stageMatch;
-    }
-    return canViewStage(me, y.grade);
-  });
-
+  const allowedYouth = youth.filter((y) => canViewYouth(me, y));
   const list = q.trim() ? allowedYouth.filter((y) => matchesSearch(q, y.full_name, y.phone)) : [];
+
+  function togglePresent(youthId: string, fullName: string, currentlyPresent: boolean) {
+    set.mutate(
+      { youthId, status: currentlyPresent ? null : "present" },
+      {
+        onSuccess: () => {
+          toast.success(currentlyPresent ? `تم إلغاء تسجيل ${fullName}` : `تم تسجيل حضور ${fullName}`);
+        },
+      },
+    );
+  }
 
   return (
     <div className="space-y-3 rounded-2xl bg-card p-4">
       <p className="font-bold">نسي الكارت؟ سجّل يدوي</p>
       <SearchBox value={q} onChange={setQ} />
+      {!q.trim() && (
+        <p className="text-xs text-muted-foreground">اكتب اسم أو موبايل المخدوم لتسجيله يدوياً.</p>
+      )}
+      {q.trim() && list.length === 0 && (
+        <p className="text-xs text-muted-foreground">لا يوجد مخدوم مطابق في نطاق خدمتك.</p>
+      )}
       {list.slice(0, 15).map((y) => {
         const present = records.some((r) => r.youth_id === y.id && r.status === "present");
         const stageName = gradeLabelForSector(y.grade, y.sector);
+        const sectorName = y.sector && me?.hasFullAccess ? ` • ${SECTOR_LABEL[y.sector]}` : "";
         return (
           <div key={y.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2">
-            <div>
-              <p className="font-semibold">{y.full_name}</p>
-              <p className="text-xs text-muted-foreground">{stageName}</p>
-              </div>
-              </div>
-            );
-          })}
-        </div>
-      );
-    }
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{y.full_name}</p>
+              <p className="text-xs text-muted-foreground">
+                {stageName}
+                {sectorName}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant={present ? "secondary" : "hero"}
+              disabled={!open || set.isPending}
+              onClick={() => togglePresent(y.id, y.full_name, present)}
+            >
+              {present ? (
+                <>
+                  <CheckCircle2 className="size-4 text-success" /> حاضر
+                </>
+              ) : (
+                <>
+                  <UserCheck className="size-4" /> تسجيل حضور
+                </>
+              )}
+            </Button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

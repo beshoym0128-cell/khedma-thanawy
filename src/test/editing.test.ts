@@ -23,21 +23,28 @@ const me = (role: Me["role"], id = "servant-1"): Me => ({
   full_name: "خادم",
   email: null,
   phone: null,
-  assigned_grade: "1st",
-  stage: "1st",
+  assigned_grade: role === "servant" ? "1st" : "all",
+  stage: role === "servant" ? "1st" : null,
   sector: "sec_boys",
-  isAdmin: role === "admin" || role === "developer",
+  isAdmin: role === "admin" || role === "sector_lead" || role === "developer",
   isSectorLead: role === "sector_lead",
-  hasFullAccess: role === "admin" || role === "developer",
+  hasFullAccess: role === "sector_lead" || role === "developer",
 });
 
 describe("Youth editing", () => {
-  it("allows the coordinator to edit any youth", () => expect(canEditYouth(me("admin", "other"), youth)).toBe(true));
-  it("supervisors no longer edit other groups; only the admin has global access", () => expect(canEditYouth({ ...me("supervisor", "other"), stage: "2nd" }, youth)).toBe(false));
+  it("allows developer and sector_lead to edit any youth", () => {
+    expect(canEditYouth(me("developer", "other"), youth)).toBe(true);
+    expect(canEditYouth(me("sector_lead", "other"), { ...youth, sector: "prep_girls" })).toBe(true);
+  });
+  it("allows admin to edit youth in their service but not outside it", () => {
+    expect(canEditYouth(me("admin", "other"), youth)).toBe(true);
+    expect(canEditYouth(me("admin", "other"), { ...youth, sector: "prep_boys" })).toBe(false);
+  });
   it("allows servants to edit their assigned youth", () => expect(canEditYouth(me("servant"), youth)).toBe(true));
-  it("servants cannot edit another servant’s youth even in the same stage", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(false));
-  it("denies another stage and unassigned accounts", () => {
+  it("servants cannot edit another servant’s youth even in the same stage and sector", () => expect(canEditYouth(me("servant", "other"), youth)).toBe(false));
+  it("denies another stage, another sector, and unassigned accounts", () => {
     expect(canEditYouth({ ...me("servant"), stage: "2nd" }, youth)).toBe(false);
+    expect(canEditYouth({ ...me("servant"), sector: "prep_boys" }, youth)).toBe(false);
     expect(canEditYouth({ ...me("servant"), stage: null }, youth)).toBe(false);
   });
   it("denies signed-out editing", () => expect(canEditYouth(null, youth)).toBe(false));
@@ -94,24 +101,32 @@ describe("Youth editing", () => {
 });
 
 describe("Staff editing payloads", () => {
-  const form = { name: " اسم مستقل ", grade: "3rd", role: "supervisor" as const };
+  const form = { name: " اسم مستقل ", grade: "3rd", role: "admin" as const };
   it("own account name edits do not change email, role, or grade", () => {
     expect(staffUpdate(me("servant"), { id: "servant-1", role: "servant" }, form, true)).toEqual({
       _id: "servant-1",
       _full_name: "اسم مستقل",
     });
   });
-  it("only the admin can submit another staff member's grade and role", () => {
-    expect(() => staffUpdate(me("supervisor", "supervisor-1"), { id: "servant-1", role: "servant" }, form, false)).toThrow();
+  it("admins and sector_leads can submit staff grade and role within their rank", () => {
     expect(staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, form, false)).toEqual({
       _id: "servant-1",
       _full_name: "اسم مستقل",
       _assigned_grade: "3rd",
-      _role: "supervisor",
+      _role: "admin",
     });
-  });
-  it("coordinators can submit another staff role", () => {
-    expect(staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, form, false)._role).toBe("supervisor");
+    expect(() => staffUpdate(me("admin", "admin-1"), { id: "lead-1", role: "sector_lead" }, form, false)).toThrow();
+    expect(() =>
+      staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, { ...form, role: "sector_lead" }, false),
+    ).toThrow();
+    expect(
+      staffUpdate(me("sector_lead", "lead-1"), { id: "servant-1", role: "servant" }, form, false),
+    ).toEqual({
+      _id: "servant-1",
+      _full_name: "اسم مستقل",
+      _assigned_grade: "3rd",
+      _role: "admin",
+    });
   });
   it("servants cannot submit edits for another staff member", () => {
     expect(() => staffUpdate(me("servant"), { id: "other", role: "servant" }, form, false)).toThrow();

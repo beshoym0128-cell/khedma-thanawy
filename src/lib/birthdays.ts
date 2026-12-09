@@ -40,7 +40,7 @@ export function formatBirthday(birth: string) {
 
 export function greeting(name: string) {
   const first = name.split(" ")[0];
-  return `كل سنة وانت طيب يا ${first} 🎉🎂\nربنا يفرح قلبك ويبارك سنتك الجديدة، وتكون مليانة نعمة وفرح. بنحبك جداً! ❤️\n— خدمة ثانوي`;
+  return `كل سنة وانت طيب يا ${first} 🎉🎂\nربنا يفرح قلبك ويبارك سنتك الجديدة، وتكون مليانة نعمة وفرح. بنحبك جداً! ❤️\n— خدمة إعدادي وثانوي`;
 }
 
 export function birthdayWeek(from = new Date()) {

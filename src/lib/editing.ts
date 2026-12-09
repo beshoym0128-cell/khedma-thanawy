@@ -1,6 +1,6 @@
 import { canAssignRole, type Me, type Role, type YouthRow } from "./queries";
 import type { Grade } from "./attendance";
-import { normalizeNationalId, type SectorKey } from "./ministry";
+import { canViewYouth, normalizeNationalId, type SectorKey } from "./ministry";
 
 export function canEditYouth(
   me: Me | null | undefined,
@@ -8,8 +8,8 @@ export function canEditYouth(
 ) {
   if (!me) return false;
   if (me.hasFullAccess) return true;
-  if (me.isSectorLead && me.sector && youth.sector === me.sector) return true;
-  return me.stage === youth.grade && youth.servant_id === me.id;
+  if (me.isAdmin) return canViewYouth(me, youth);
+  return canViewYouth(me, youth) && youth.servant_id === me.id;
 }
 
 export type YouthForm = {
@@ -17,14 +17,14 @@ export type YouthForm = {
   phone: string;
   parent_phone: string;
   grade: Grade;
-  sector?: SectorKey;
+  sector?: SectorKey | undefined;
   servant_id: string;
   birth_date: string;
   notes: string;
-  national_id?: string;
-  confession_father?: string;
-  address?: string;
-  photo_path?: string;
+  national_id?: string | undefined;
+  confession_father?: string | undefined;
+  address?: string | undefined;
+  photo_path?: string | undefined;
 };
 
 export function youthForm(youth: YouthRow): YouthForm {
@@ -45,13 +45,18 @@ export function youthForm(youth: YouthRow): YouthForm {
 }
 
 // Allowlist: QR, row identity, creation date, and attendance never enter updates.
-export function youthUpdate(form: YouthForm, youth: YouthRow, fullAccess: boolean) {
+export function youthUpdate(
+  form: YouthForm,
+  youth: YouthRow,
+  fullAccess: boolean,
+  canChangeSector = fullAccess,
+) {
   return {
     full_name: form.full_name.trim(),
     phone: form.phone.trim() || null,
     parent_phone: form.parent_phone.trim() || null,
     grade: fullAccess ? form.grade : youth.grade,
-    ...(form.sector ? { sector: form.sector } : {}),
+    ...(canChangeSector && form.sector ? { sector: form.sector } : !youth.sector && form.sector ? { sector: form.sector } : {}),
     servant_id: fullAccess ? form.servant_id || null : youth.servant_id,
     birth_date: form.birth_date || null,
     notes: form.notes.trim() || null,
@@ -68,10 +73,14 @@ export function staffUpdate(
   form: { name: string; grade: string; role: Role },
   account: boolean,
 ) {
-  if (!me.hasFullAccess && me.id !== staff.id) {
+  const canManage = me.hasFullAccess || me.isAdmin;
+  if (!canManage && me.id !== staff.id) {
     throw new Error("غير مسموح بتعديل هذا الخادم");
   }
-  const manage = me.hasFullAccess && !account;
+  const manage = canManage && !account;
+  if (manage && staff.id !== me.id && !canAssignRole(me.role, staff.role)) {
+    throw new Error("غير مسموح بتعديل خادم برتبة أعلى من رتبتك");
+  }
   if (manage && staff.id !== me.id && form.role !== staff.role && !canAssignRole(me.role, form.role)) {
     throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
   }

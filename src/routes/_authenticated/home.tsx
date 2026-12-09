@@ -9,7 +9,7 @@ import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { type Grade } from "@/lib/attendance";
 import { Brand } from "@/components/app/Brand";
-import { canViewStage, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
 import { EditStaff } from "@/components/app/EditStaff";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -35,16 +35,7 @@ function HomePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  const mine = youth.filter((y) => {
-    if (!me) return false;
-    if (me.hasFullAccess) return true;
-    if (me.isSectorLead && me.sector) {
-      const sectorMatch = y.sector === me.sector;
-      const stageMatch = !me.stage || me.stage === "all" || y.grade === me.stage;
-      return sectorMatch && stageMatch;
-    }
-    return canViewStage(me, y.grade);
-  });
+  const mine = youth.filter((y) => canViewYouth(me, y));
 
   const presentIds = new Set(records.filter((r) => r.status === "present").map((r) => r.youth_id));
   const present = mine.filter((y) => presentIds.has(y.id)).length;
@@ -87,7 +78,7 @@ function HomePage() {
       <div className="grid grid-cols-3 gap-3">
         <Stat
           icon={Users}
-          label={me?.hasFullAccess ? "كل المخدومين" : me?.isSectorLead ? "مخدومي القطاع" : "مجموعتي"}
+          label={me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin ? "مخدومي خدمتي" : "مجموعتي"}
           value={mine.length}
           tone="text-foreground"
         />
@@ -101,7 +92,7 @@ function HomePage() {
         </Link>
       </Button>
 
-      {(me?.hasFullAccess || me?.isSectorLead) && (
+      {me?.isAdmin && (
         <Link to="/manage" className="flex items-center gap-3 rounded-2xl bg-card p-4">
           <span className="grid size-11 place-items-center rounded-xl bg-accent/15 text-accent">
             <Settings2 className="size-5" />
@@ -112,7 +103,7 @@ function HomePage() {
           </div>
         </Link>
       )}
-      {!me?.hasFullAccess && !me?.isSectorLead && mine.length === 0 && (
+      {!me?.isAdmin && mine.length === 0 && (
         <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">
           لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.
         </p>

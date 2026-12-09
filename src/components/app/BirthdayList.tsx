@@ -3,16 +3,16 @@ import { Link } from "@tanstack/react-router";
 import { Cake, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMe, useYouth, type YouthRow } from "@/lib/queries";
-import { GRADE_LABEL, todayISO, waNumber } from "@/lib/attendance";
+import { todayISO, waNumber } from "@/lib/attendance";
 import { birthdayWhen, daysUntilBirthday, formatBirthday, greeting, type BirthdayWhen } from "@/lib/birthdays";
-import { canViewStage } from "@/lib/ministry";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
 import { YouthAvatar } from "./YouthAvatar";
 import { cn } from "@/lib/utils";
 
 export function useVisibleYouth() {
   const { data: me } = useMe();
   const { data: youth = [] } = useYouth();
-  return { me, youth: youth.filter((y) => canViewStage(me, y.grade)) };
+  return { me, youth: youth.filter((y) => canViewYouth(me, y)) };
 }
 
 export function useBirthdayAlerts() {
@@ -60,7 +60,9 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
             {when && <WhenBadge when={when} />}
           </div>
           <p className="text-xs text-muted-foreground">
-            {y.birth_date ? formatBirthday(y.birth_date) : "غير مسجل"} • {GRADE_LABEL[y.grade]}{showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
+            {y.birth_date ? formatBirthday(y.birth_date) : "غير مسجل"} • {gradeLabelForSector(y.grade, y.sector)}
+            {showGroup && y.sector ? ` • ${SECTOR_LABEL[y.sector]}` : ""}
+            {showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
           </p>
         </div>
       </div>

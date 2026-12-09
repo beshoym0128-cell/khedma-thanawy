@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useMe, servantsQuery, personHistoryQuery, ROLE_LABEL } from "@/lib/queries";
 import { type Grade } from "@/lib/attendance";
-import { gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
+import { canViewStaff, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
 import { AttendanceSummary, AttendanceHistory } from "@/components/app/AttendanceSummary";
 import { EditStaff } from "@/components/app/EditStaff";
 
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/_authenticated/staff/$id")({
 function StaffPage() {
   const { data: me } = useMe();
   const { id } = Route.useParams();
-  const canViewStaff = !!me?.isAdmin || !!me?.hasFullAccess || !!me?.isSectorLead;
-  return canViewStaff ? (
+  const canView = !!me?.isAdmin || !!me?.hasFullAccess;
+  return canView ? (
     <AdminStaffProfile id={id} />
   ) : (
     <p className="text-muted-foreground">ملفات الخدام متاحة للأمناء فقط.</p>
@@ -41,9 +41,9 @@ function AdminStaffProfile({ id }: { id: string }) {
   if (isPending) return <p className="text-muted-foreground">جاري تحميل الملف…</p>;
   if (!person) return <p className="text-muted-foreground">الخادم غير موجود.</p>;
 
-  const personSector = (person as { sector?: SectorKey | null }).sector ?? null;
-  if (!me?.hasFullAccess && !me?.isAdmin && me?.isSectorLead && me.sector && personSector !== me.sector) {
-    return <p className="text-muted-foreground">الخادم ده خارج قطاعك.</p>;
+  const personSector = person.sector ?? null;
+  if (!canViewStaff(me, person)) {
+    return <p className="text-muted-foreground">الخادم ده خارج نطاق خدمتك.</p>;
   }
 
   const stageText =

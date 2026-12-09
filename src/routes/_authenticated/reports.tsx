@@ -6,7 +6,7 @@ import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { PagedList } from "@/components/app/PagedList";
 import { YearExport } from "@/components/app/YearExport";
 import { Button } from "@/components/ui/button";
-import { canViewStage, gradeLabelForSector, SECTOR_LABEL, SECTORS, type AttendanceKind, type SectorKey } from "@/lib/ministry";
+import { canViewStaff, canViewYouth, gradeLabelForSector, SECTOR_LABEL, SECTORS, type AttendanceKind, type SectorKey } from "@/lib/ministry";
 import { servantsQuery, staffYearRecordsQuery, useMe, useYouth, yearRecordsQuery, yearSessionsQuery } from "@/lib/queries";
 import { indexAttendanceRecords, attendanceStats, formatStats, GRADES, monthStart, todayISO, yearStart, type Grade } from "@/lib/attendance";
 
@@ -39,31 +39,21 @@ function ReportsPage() {
   const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
   const [stage, setStage] = useState<Grade | "all" | "staff">("all");
   const hasFullAccess = !!me?.hasFullAccess;
-  const isSectorLead = !!me?.isSectorLead && !!me.sector;
-  const canFilterStages = hasFullAccess || isSectorLead;
+  const isAdmin = !!me?.isAdmin;
+  const canFilterStages = hasFullAccess || (isAdmin && (!me?.stage || me.stage === "all"));
   const [q, setQ] = useState("");
 
   const effectiveSector: SectorKey | "all" = hasFullAccess
     ? sectorFilter
-    : isSectorLead && me?.sector
-      ? me.sector
-      : "all";
+    : me?.sector ?? "all";
 
   const byPerson = useMemo(() => indexAttendanceRecords(records), [records]);
 
   const rows = useMemo(
     () =>
       youth
-        .filter((y) => {
-          if (!me) return false;
-          if (hasFullAccess) return effectiveSector === "all" || y.sector === effectiveSector;
-          if (isSectorLead && me.sector) {
-            const sectorMatch = y.sector === me.sector;
-            const stageMatch = !me.stage || me.stage === "all" || y.grade === me.stage;
-            return sectorMatch && stageMatch;
-          }
-          return canViewStage(me, y.grade);
-        })
+        .filter((y) => canViewYouth(me, y))
+        .filter((y) => effectiveSector === "all" || y.sector === effectiveSector)
         .filter((y) => matchesSearch(q, y.full_name, y.phone))
         .map((y) => ({
           y,
@@ -71,7 +61,7 @@ function ReportsPage() {
           year: attendanceStats(y, sessions, byPerson.get(y.id) ?? [], yearStart(), today, kind),
         }))
         .sort((a, b) => (a.month.pct ?? 101) - (b.month.pct ?? 101)),
-    [youth, sessions, byPerson, me, hasFullAccess, isSectorLead, effectiveSector, today, kind, q],
+    [youth, sessions, byPerson, me, effectiveSector, today, kind, q],
   );
 
   const visibleGrades = GRADES.filter((g) => {
@@ -84,14 +74,14 @@ function ReportsPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-black">نسب الحضور</h1>
-      {!canFilterStages && (
+      {!isAdmin && (
         <p className="text-sm text-muted-foreground">
           {me?.stage
-            ? `بيانات ${gradeLabelForSector(me.stage as Grade, me.sector)} فقط`
+            ? `بيانات ${[me.sector ? SECTOR_LABEL[me.sector] : null, gradeLabelForSector(me.stage as Grade, me.sector)].filter(Boolean).join(" • ")} فقط`
             : "لم يحدد أمين الخدمة مرحلتك بعد"}
         </p>
       )}
-      {isSectorLead && !hasFullAccess && me?.sector && (
+      {isAdmin && !hasFullAccess && me?.sector && (
         <p className="text-sm text-muted-foreground">بيانات {SECTOR_LABEL[me.sector]}</p>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -119,13 +109,16 @@ function ReportsPage() {
         </div>
       )}
 
-      {canFilterStages && (
+      {(canFilterStages || isAdmin) && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="فلترة المرحلة">
-          {(["all", ...GRADES, ...(hasFullAccess ? (["staff"] as const) : [])] as const).map((g) => (
+          {(canFilterStages
+            ? (["all", ...GRADES, ...(isAdmin ? (["staff"] as const) : [])] as const)
+            : ([...(me?.stage && me.stage !== "all" ? [me.stage as Grade] : []), "staff"] as const)
+          ).map((g) => (
             <Button
               key={g}
               size="sm"
-              variant={stage === g ? "default" : "outline"}
+              variant={stage === g || (!canFilterStages && g !== "staff" && stage === "all") ? "default" : "outline"}
               aria-pressed={stage === g}
               onClick={() => setStage(g)}
             >
@@ -140,14 +133,14 @@ function ReportsPage() {
       )}
 
       <SearchBox value={q} onChange={setQ} />
-      {hasFullAccess && <YearExport />}
+      {isAdmin && <YearExport />}
       <div className="flex gap-3 text-xs text-muted-foreground">
         <span>🟢 ٨٠٪ فأكثر</span>
         <span>🟡 ٥٠–٧٩٪</span>
         <span>🔴 أقل من ٥٠٪</span>
       </div>
 
-      {stage === "staff" && hasFullAccess ? (
+      {stage === "staff" && isAdmin ? (
         <StaffSection kind={kind} q={q} />
       ) : (
         visibleGrades.map((g) => {
@@ -200,8 +193,11 @@ function ReportsPage() {
 }
 
 function StaffSection({ kind, q }: { kind: AttendanceKind; q: string }) {
+  const { data: me } = useMe();
   const { data: all = [] } = useQuery(servantsQuery);
-  const staff = all.filter((s) => matchesSearch(q, s.full_name, s.email));
+  const staff = all
+    .filter((s) => canViewStaff(me, s))
+    .filter((s) => matchesSearch(q, s.full_name, s.email));
   const { data: sessions = [] } = useQuery(yearSessionsQuery);
   const { data: records = [] } = useQuery(staffYearRecordsQuery);
   const [open, setOpen] = useState<string | null>(null);

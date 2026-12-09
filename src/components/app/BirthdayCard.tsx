@@ -22,7 +22,7 @@ export function BirthdayCard({ query }: { query?: string }) {
       {alerts.length === 0 ? (
         <p className="text-sm text-muted-foreground">لا توجد أعياد ميلاد هذا الأسبوع (السبت – الجمعة).</p>
       ) : (
-        <ul className="space-y-2">{alerts.map((a) => <BirthdayRow key={a.y.id} y={a.y} when={a.when} showGroup={!!me?.hasFullAccess} />)}</ul>
+        <ul className="space-y-2">{alerts.map((a) => <BirthdayRow key={a.y.id} y={a.y} when={a.when} showGroup={!!me?.hasFullAccess || !!me?.isAdmin} />)}</ul>
       )}
       {perm === "default" && (
         <Button variant="outline" size="sm" className="w-full" onClick={async () => setPerm(await Notification.requestPermission())}>

@@ -267,10 +267,16 @@ export const servantsQuery = queryOptions({
       list.push(String(r.role));
       byUser.set(r.user_id, list);
     }
-    return (profiles ?? []).map((p) => ({
-      ...p,
-      role: topRole(byUser.get(p.id) ?? []),
-    }));
+    return (profiles ?? []).map((p) => {
+      const rec = p as Record<string, unknown>;
+      return {
+        ...p,
+        sector: (rec["sector"] as SectorKey | null | undefined) ?? null,
+        is_approved: (rec["is_approved"] as boolean | undefined) ?? true,
+        is_active: (rec["is_active"] as boolean | undefined) ?? true,
+        role: topRole(byUser.get(p.id) ?? []),
+      };
+    });
   },
 });
 

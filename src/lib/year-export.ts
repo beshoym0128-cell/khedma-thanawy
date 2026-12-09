@@ -1,20 +1,20 @@
 import type { YouthRow } from './queries';
-import { attendanceHistory, indexAttendanceRecords, attendanceStats, GRADE_LABEL, todayISO } from './attendance';
-import { KIND_LABEL } from './ministry';
+import { attendanceHistory, indexAttendanceRecords, attendanceStats, todayISO, type Grade } from './attendance';
+import { KIND_LABEL, gradeLabelForSector, type SectorKey } from './ministry';
 
 export type ExportSession = { id: string; session_date: string; title: string; attendance_kind: string; is_open: boolean };
 export type ExportRecord = { session_id: string; youth_id: string; status: string; check_in_method: string; timestamp: string; recorded_by: string | null };
 export const YOUTH_HEADERS = ['معرف المخدوم', 'الاسم بالكامل', 'المرحلة', 'تاريخ الميلاد', 'الرقم القومي', 'أب الاعتراف', 'العنوان', 'موبايل المخدوم', 'موبايل ولي الأمر', 'الخادم المسؤول', 'معرف الخادم', 'الملاحظات', 'رمز QR', 'تاريخ التسجيل', 'مسار الصورة الخاصة'];
 export function youthExportValues(y: YouthRow) {
-  return [y.id, y.full_name, GRADE_LABEL[y.grade], y.birth_date ?? '', y.national_id ?? '', y.confession_father ?? '', y.address ?? '', y.phone ?? '', y.parent_phone ?? '', y.servant?.full_name ?? '', y.servant_id ?? '', y.notes ?? '', y.qr_code_value, y.created_at, y.photo_path ?? ''];
+  return [y.id, y.full_name, gradeLabelForSector(y.grade, y.sector), y.birth_date ?? '', y.national_id ?? '', y.confession_father ?? '', y.address ?? '', y.phone ?? '', y.parent_phone ?? '', y.servant?.full_name ?? '', y.servant_id ?? '', y.notes ?? '', y.qr_code_value, y.created_at, y.photo_path ?? ''];
 }
-export type ExportStaff = { id: string; full_name: string; email: string | null; stage: string | null; created_at: string };
+export type ExportStaff = { id: string; full_name: string; email: string | null; stage: string | null; sector?: SectorKey | null; created_at: string };
 export type ExportStaffRecord = { session_id: string; staff_id: string; status: string };
 const STATUS_AR: Record<string, string> = { present: 'حاضر', absent: 'غائب', excused: 'معتذر' };
 export async function createYearWorkbook(year: number, youth: YouthRow[], sessions: ExportSession[], records: ExportRecord[], staff: ExportStaff[] = [], staffRecords: ExportStaffRecord[] = []) {
   const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
-  book.creator = 'خدمة ثانوي';
+  book.creator = 'سند — خدمة إعدادي وثانوي';
   const addSheet = (name: string, headers: string[]) => {
     const sheet = book.addWorksheet(name, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
     sheet.addRow(headers);
@@ -51,7 +51,7 @@ export async function createYearWorkbook(year: number, youth: YouthRow[], sessio
     const recs = staffRecords.map((r) => ({ session_id: r.session_id, youth_id: r.staff_id, status: r.status }));
     const sheet = addSheet(`حضور الخدام ${year}`, ['معرف الخادم', 'الاسم', 'البريد', 'المرحلة', ...statHeaders, ...dateHeaders]);
     const byStaff = indexAttendanceRecords(recs);
-    staff.forEach((p) => { const own = byStaff.get(p.id) ?? []; sheet.addRow([p.id, p.full_name, p.email ?? '', p.stage ? GRADE_LABEL[p.stage as keyof typeof GRADE_LABEL] ?? '' : '', ...statValues(p, own), ...dateValues(p, own)]); });
+    staff.forEach((p) => { const own = byStaff.get(p.id) ?? []; sheet.addRow([p.id, p.full_name, p.email ?? '', p.stage && p.stage !== 'all' ? gradeLabelForSector(p.stage as Grade, p.sector) : '', ...statValues(p, own), ...dateValues(p, own)]); });
   }
   const attendance = addSheet(`حضور ${year}`, [...YOUTH_HEADERS, 'التاريخ', 'نوع الحضور', 'اسم اليوم', 'الحالة', 'طريقة التسجيل', 'وقت التسجيل', 'معرف المسجل']);
   const recordMap = new Map(records.map((r) => [`${r.session_id}:${r.youth_id}`, r]));

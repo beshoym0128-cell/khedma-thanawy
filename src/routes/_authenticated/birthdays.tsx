@@ -28,7 +28,7 @@ function BirthdaysPage() {
   const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
 
   const hasFullAccess = !!me?.hasFullAccess;
-  const showGroup = hasFullAccess || !!me?.isSectorLead;
+  const showGroup = hasFullAccess || !!me?.isAdmin;
 
   const filteredYouth = youth.filter(
     (y) => !hasFullAccess || sectorFilter === "all" || y.sector === sectorFilter,
