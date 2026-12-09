@@ -25,6 +25,40 @@ export const Route = createFileRoute("/auth")({
 
 const selectCls = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
 
+function translateAuthError(message: string): string {
+  const text = message.toLowerCase();
+
+  if (text.includes("weak and easy to guess") || text.includes("password is known to be weak")) {
+    return "كلمة المرور ضعيفة أو شائعة وسهلة التخمين، اختر كلمة مرور أقوى تحتوي على حروف وأرقام أو رموز.";
+  }
+
+  if (text.includes("password should be at least")) {
+    return "كلمة المرور قصيرة، يجب أن تكون 6 أحرف على الأقل.";
+  }
+
+  if (text.includes("user already registered") || text.includes("already been registered") || text.includes("already registered")) {
+    return "هذا البريد الإلكتروني مسجل بالفعل، جرّب تسجيل الدخول.";
+  }
+
+  if (text.includes("invalid login credentials")) {
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  }
+
+  if (text.includes("email not confirmed")) {
+    return "يرجى تأكيد البريد الإلكتروني أولاً قبل تسجيل الدخول.";
+  }
+
+  if (text.includes("invalid email")) {
+    return "صيغة البريد الإلكتروني غير صحيحة.";
+  }
+
+  if (text.includes("rate limit") || text.includes("too many requests")) {
+    return "محاولات كثيرة في وقت قصير، انتظر قليلاً ثم حاول مرة أخرى.";
+  }
+
+  return message || "حدث خطأ";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -83,7 +117,7 @@ function AuthPage() {
         else toast.success("تم إنشاء الحساب؛ راجع بريدك الإلكتروني لتأكيد الحساب");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "حدث خطأ");
+      toast.error(err instanceof Error ? translateAuthError(err.message) : "حدث خطأ");
     } finally {
       setBusy(false);
     }
