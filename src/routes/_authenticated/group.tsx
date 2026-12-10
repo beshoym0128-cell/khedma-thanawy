@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Phone, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/app/StatusChip";
-import { SessionBanner } from "@/components/app/SessionBanner";
 import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth } from "@/lib/queries";
 import { GRADES, waNumber, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, canViewYouth, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
@@ -54,20 +53,33 @@ function GroupPage() {
 
   const byYouth = useMemo(() => new Map(records.map((r) => [r.youth_id, r.status])), [records]);
   const statusOf = (id: string) => (byYouth.get(id) ?? "absent") as "present" | "absent" | "excused";
-  const counts = { all: mine.length, present: mine.filter((y) => statusOf(y.id) === "present").length, absent: 0 };
+  const counts = {
+    all: mine.length,
+    present: mine.filter((y) => statusOf(y.id) === "present").length,
+    absent: 0,
+  };
   counts.absent = counts.all - counts.present;
-  const list = mine.filter((y) => filter === "all" || (filter === "present" ? statusOf(y.id) === "present" : statusOf(y.id) !== "present"));
+  const list = mine.filter((y) =>
+    filter === "all" ? true : filter === "present" ? statusOf(y.id) === "present" : statusOf(y.id) !== "present",
+  );
 
-  const tabs: [Filter, string][] = [["all", "الكل"], ["present", "حاضر اليوم"], ["absent", "غائب اليوم"]];
+  const tabs: [Filter, string][] = [
+    ["all", "الكل"],
+    ["present", "حاضر اليوم"],
+    ["absent", "غائب اليوم"],
+  ];
   const canFilterGrades = !!me?.hasFullAccess || (!!me?.isAdmin && (!me.stage || me.stage === "all"));
   const showMeta = !!me?.hasFullAccess || !!me?.isAdmin;
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">
-        {me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin && me.sector ? `مخدومي ${SECTOR_LABEL[me.sector]}` : "مجموعتي"}
+        {me?.hasFullAccess
+          ? "كل المخدومين"
+          : me?.isAdmin && me.sector
+            ? `مخدومي ${SECTOR_LABEL[me.sector]}`
+            : "مجموعتي"}
       </h1>
-      <SessionBanner />
       <SearchBox value={q} onChange={setQ} />
 
       {me?.hasFullAccess && (
