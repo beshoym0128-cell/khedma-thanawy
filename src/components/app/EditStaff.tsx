@@ -26,6 +26,10 @@ type Staff = {
 
 const ROLE_OPTIONS: Role[] = ["servant", "admin", "sector_lead", "developer"];
 
+function isSectorGeneralRole(r: Role | string | null | undefined) {
+  return r === "sector_lead" || r === "developer";
+}
+
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
@@ -47,6 +51,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
       (!!me.isAdmin && canViewStaff(me, staff) && canAssignRole(me.role, staff.role)));
 
   const availableRoles = me ? ROLE_OPTIONS.filter((r) => canAssignRole(me.role, r)) : [];
+  const isGeneralLead = isSectorGeneralRole(role);
 
   const refreshStaffData = async () => {
     await qc.invalidateQueries();
@@ -60,11 +65,25 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
       }
 
-      const stageValue = grade === "all" ? null : grade;
-      const assignedGradeValue = grade === "all" ? "all" : grade;
-      const nextSector = canManageStaff && hasFullAccess ? sector || null : staff.sector ?? me.sector ?? null;
+      const generalRole = isSectorGeneralRole(role);
+      const stageValue = generalRole || grade === "all" ? null : grade;
+      const assignedGradeValue = generalRole || grade === "all" ? "all" : grade;
+      const nextSector = generalRole
+        ? null
+        : canManageStaff && hasFullAccess
+          ? sector || null
+          : staff.sector ?? me.sector ?? null;
 
-      const payload = staffUpdate(me, staff, { name, grade, role }, account);
+      const payload = staffUpdate(
+        me,
+        staff,
+        {
+          name,
+          grade: generalRole ? "all" : grade,
+          role,
+        },
+        account,
+      );
       const rpcPayload =
         payload._role !== undefined
           ? {
@@ -134,8 +153,8 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         if (busy) return;
         if (value) {
           setName(staff.full_name);
-          setGrade(staff.stage ?? staff.assigned_grade ?? "all");
-          setSector(staff.sector ?? "");
+          setGrade(isSectorGeneralRole(staff.role) ? "all" : (staff.stage ?? staff.assigned_grade ?? "all"));
+          setSector(isSectorGeneralRole(staff.role) ? "" : (staff.sector ?? ""));
           const initialRole = canAssignRole(me.role, staff.role) ? staff.role : availableRoles[0] ?? "servant";
           setRole(initialRole);
           setIsApproved(staff.is_approved ?? true);
@@ -185,40 +204,6 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
           {canManageStaff && (
             <>
               <div className="space-y-1">
-                <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
-                <select
-                  id={`${prefix}-sector`}
-                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
-                  value={sector}
-                  disabled={busy || (!hasFullAccess && !!me.sector)}
-                  onChange={(e) => setSector(e.target.value)}
-                >
-                  {hasFullAccess && <option value="">كل القطاعات / لم يحدد</option>}
-                  {(hasFullAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
-                    <option key={s} value={s}>
-                      {SECTOR_LABEL[s]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor={`${prefix}-grade`}>مرحلة الخادم</Label>
-                <select
-                  id={`${prefix}-grade`}
-                  className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
-                  value={grade}
-                  disabled={busy}
-                  onChange={(e) => setGrade(e.target.value)}
-                >
-                  <option value="all">لم تحدد مرحلة</option>
-                  {GRADES.map((g) => (
-                    <option key={g} value={g}>
-                      {gradeLabelForSector(g as Grade, sector || null)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
                 <Label htmlFor={`${prefix}-role`}>الصلاحية</Label>
                 <select
                   id={`${prefix}-role`}
@@ -227,7 +212,13 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   disabled={busy || staff.id === me.id}
                   onChange={(e) => {
                     const value = e.target.value as Role;
-                    if (availableRoles.includes(value)) setRole(value);
+                    if (availableRoles.includes(value)) {
+                      setRole(value);
+                      if (isSectorGeneralRole(value)) {
+                        setSector("");
+                        setGrade("all");
+                      }
+                    }
                   }}
                 >
                   {availableRoles.map((r) => (
@@ -237,6 +228,49 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
                   ))}
                 </select>
               </div>
+
+              {isGeneralLead ? (
+                <p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+                  صلاحية عامة (أمين عام القطاع / المبرمج): تشمل كل القطاعات والمراحل تلقائياً ولا ترتبط بقطاع أو مرحلة محددة.
+                </p>
+              ) : (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor={`${prefix}-sector`}>القطاع</Label>
+                    <select
+                      id={`${prefix}-sector`}
+                      className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+                      value={sector}
+                      disabled={busy || (!hasFullAccess && !!me.sector)}
+                      onChange={(e) => setSector(e.target.value)}
+                    >
+                      {hasFullAccess && <option value="">كل القطاعات / لم يحدد</option>}
+                      {(hasFullAccess ? SECTORS : me.sector ? [me.sector] : SECTORS).map((s) => (
+                        <option key={s} value={s}>
+                          {SECTOR_LABEL[s]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor={`${prefix}-grade`}>مرحلة الخادم</Label>
+                    <select
+                      id={`${prefix}-grade`}
+                      className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                      value={grade}
+                      disabled={busy}
+                      onChange={(e) => setGrade(e.target.value)}
+                    >
+                      <option value="all">لم تحدد مرحلة</option>
+                      {GRADES.map((g) => (
+                        <option key={g} value={g}>
+                          {gradeLabelForSector(g as Grade, sector || null)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
 
               {staff.id !== me.id && (
                 <div className="space-y-2 rounded-lg border p-3">
