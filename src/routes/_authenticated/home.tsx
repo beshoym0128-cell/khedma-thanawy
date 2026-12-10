@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SessionBanner } from "@/components/app/SessionBanner";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
+import { FollowUpCard } from "@/components/app/FollowUpCard";
 import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { type Grade } from "@/lib/attendance";
@@ -74,6 +75,7 @@ function HomePage() {
       <SessionBanner />
 
       <BirthdayCard />
+      <FollowUpCard />
 
       <div className="grid grid-cols-3 gap-3">
         <Stat
