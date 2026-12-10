@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, QrCode, Settings2, UserX, UserCheck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { SessionBanner } from "@/components/app/SessionBanner";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
 import { FollowUpCard } from "@/components/app/FollowUpCard";
 import { useBirthdayNotification } from "@/components/app/BirthdayList";
@@ -71,8 +70,6 @@ function HomePage() {
           </Button>
         </div>
       </header>
-
-      <SessionBanner />
 
       <BirthdayCard />
       <FollowUpCard />
