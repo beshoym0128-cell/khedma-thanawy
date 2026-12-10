@@ -530,4 +530,186 @@ const gradeMap: Record<string, Grade> = {
   ثالثة: "3rd",
 };
 
-const sectorMap
+const sectorMap: Record<string, SectorKey> = {
+  prep_boys: "prep_boys",
+  "إعدادي أولاد": "prep_boys",
+  "اعدادي اولاد": "prep_boys",
+  prep_girls: "prep_girls",
+  "إعدادي بنات": "prep_girls",
+  "اعدادي بنات": "prep_girls",
+  sec_boys: "sec_boys",
+  "ثانوي أولاد": "sec_boys",
+  "ثانوي اولاد": "sec_boys",
+  sec_girls: "sec_girls",
+  "ثانوي بنات": "sec_girls",
+};
+
+function ImportYouth({
+  servants,
+  defaultSector,
+  canChangeSector,
+  onDone,
+}: {
+  servants: ServantLite[];
+  defaultSector: SectorKey;
+  canChangeSector: boolean;
+  onDone: () => void | Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [sector, setSector] = useState<SectorKey>(defaultSector);
+  const [text, setText] = useState("");
+
+  async function run() {
+    const rows = text
+      .split(/\r?\n/)
+      .map((l) => l.split(/[,\t،]/).map((c) => c.trim()))
+      .filter((c) => c[0]);
+
+    const items = rows.map(([full_name, phone, parent_phone, g, servantEmail, sec]) => {
+      const rowSector = canChangeSector && sec && sectorMap[sec] ? sectorMap[sec] : sector;
+      return {
+        full_name: full_name ?? "",
+        phone: phone || null,
+        parent_phone: parent_phone || null,
+        grade: gradeMap[g ?? ""] ?? ("1st" as Grade),
+        sector: rowSector,
+        servant_id: servants.find((s) => s.email && s.email === servantEmail)?.id ?? null,
+      };
+    });
+
+    const duplicate = findDuplicateYouthName(items);
+    if (duplicate) {
+      toast.error(`الاسم مكرر في نفس القطاع والمرحلة: ${duplicate}`);
+      return;
+    }
+    if (!items.length) {
+      toast.error("مفيش بيانات");
+      return;
+    }
+    const { error } = await supabase.from("youth").insert(items as never);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(`تم استيراد ${items.length} مخدوم`);
+    setText("");
+    setOpen(false);
+    await onDone();
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (value) setSector(defaultSector);
+        setOpen(value);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="secondary">
+          <Upload className="size-4" /> استيراد
+        </Button>
+      </DialogTrigger>
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>استيراد من Excel</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-1">
+          <Label>القطاع الافتراضي للاستيراد</Label>
+          <select
+            className={`${selectCls} disabled:opacity-60`}
+            value={sector}
+            disabled={!canChangeSector}
+            onChange={(e) => setSector(e.target.value as SectorKey)}
+          >
+            {SECTORS.map((s) => (
+              <option key={s} value={s}>
+                {SECTOR_LABEL[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          انسخ الأعمدة من Excel والصقها هنا، سطر لكل مخدوم: الاسم، الموبايل، موبايل ولي الأمر، السنة (1/2/3)، إيميل الخادم (اختياري)
+        </p>
+        <Textarea
+          rows={8}
+          dir="auto"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"مينا عادل, 01012345678, 01198765432, 2"}
+        />
+        <Button variant="hero" onClick={run}>
+          استيراد
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ServantsAdmin({ sectorScope }: { sectorScope: ManageSectorScope }) {
+  const { data: me } = useMe();
+  const { data: all = [] } = useQuery(servantsQuery);
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["servants"] });
+  const [q, setQ] = useState("");
+
+  const scopedStaff = all
+    .filter((s) => canViewStaff(me, s))
+    .filter((s) => matchesSectorScope(s.sector, sectorScope, s.role));
+
+  const servants = scopedStaff.filter((s) => matchesSearch(q, s.full_name, s.email, s.phone));
+  const defaultAddSector: SectorKey | null =
+    sectorScope !== "all" && sectorScope !== "unassigned" ? sectorScope : (me?.sector ?? null);
+  return (
+    <div className="space-y-2 pt-2">
+      <div className="flex items-center justify-between gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="ابحث باسم الخادم أو البريد…" />
+        <AddStaff defaultSector={defaultAddSector} onDone={refresh} />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        يمكنك إضافة خادم جديد مباشرةً وتحديد القطاع والمرحلة والصلاحية، وتوزيع المخدومين عليه من تبويب المخدومين.
+      </p>
+      {servants.map((s) => {
+        const sectorKey = (s as { sector?: SectorKey | null }).sector ?? null;
+        const isGeneral = isGeneralScopeRole(s.role);
+        return (
+          <div key={s.id} className="rounded-2xl bg-card p-3">
+            <div className="flex items-center justify-between">
+              <div className="min-w-0">
+                <Link to="/staff/$id" params={{ id: s.id }} className="break-words font-bold text-primary">
+                  {s.full_name || "—"}
+                </Link>
+                <p className="break-all text-xs text-muted-foreground" dir="ltr">
+                  {s.email}
+                </p>
+              </div>
+              <EditStaff staff={s} />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1 font-bold text-primary">
+                <ShieldCheck className="size-3.5" />
+                {ROLE_LABEL[s.role]}
+              </span>
+              {isGeneral ? (
+                <>
+                  <span>كل القطاعات</span>
+                  <span>بدون مرحلة</span>
+                </>
+              ) : (
+                <>
+                  {sectorKey && <span>{SECTOR_LABEL[sectorKey]}</span>}
+                  <span>
+                    {s.stage && s.stage !== "all"
+                      ? gradeLabelForSector(s.stage as Grade, sectorKey)
+                      : "لم تحدد مرحلة"}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
