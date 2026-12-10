@@ -157,11 +157,21 @@ export const useTodaySession = () => {
   const { date, kind } = useSessionSelection();
   return useQuery(selectedSessionQuery(date, kind));
 };
+
+function isFridayDate(dateISO: string): boolean {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  return new Date(y, m - 1, d).getDay() === 5;
+}
+
 export function useStartSession() {
   const qc = useQueryClient();
   const { date, kind } = useSessionSelection();
   return useMutation({
     mutationFn: async (title: string) => {
+      if (!isFridayDate(date)) {
+        throw new Error("فتح اليوم متاح يوم الجمعة فقط");
+      }
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("يجب تسجيل الدخول");
       const { data, error } = await supabase.rpc("open_attendance_session", {
