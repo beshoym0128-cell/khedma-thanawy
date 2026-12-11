@@ -21,8 +21,8 @@ export interface ConsecutiveAbsenceResult {
 }
 
 /**
- * يحسب عدد مرات الغياب المتتالية من أحدث جلسة للخلف
- * يوقف العد بمجرد أول جلسة مسجل فيها "present"
+ * يحسب عدد أيام الغياب المتتالية من أحدث يوم للخلف (كل يوم بكل جلساته يُحسب يوماً واحداً)
+ * يوقف العد بمجرد أول يوم مسجل فيه "present" في أي جلسة من جلساته
  */
 export function calculateConsecutiveAbsences(
   personId: string,
@@ -33,13 +33,6 @@ export function calculateConsecutiveAbsences(
     return { consecutiveAbsences: 0 };
   }
 
-  // ترتيب الجلسات تنازلياً (الأحدث أولاً، ثم الأحدث من حيث id في نفس اليوم)
-  const sortedSessions = [...sessions].sort((a, b) => {
-    const dateDiff = new Date(b.session_date).getTime() - new Date(a.session_date).getTime();
-    if (dateDiff !== 0) return dateDiff;
-    return b.id.localeCompare(a.id);
-  });
-
   // خريطة سريعة لحالة الشخص في كل جلسة
   const statusBySession = new Map<string, string>();
   for (const r of records) {
@@ -48,20 +41,39 @@ export function calculateConsecutiveAbsences(
     }
   }
 
+  // تجميع الجلسات حسب تاريخ اليوم (session_date)
+  const sessionsByDate = new Map<string, FollowUpSession[]>();
+  for (const session of sessions) {
+    const existing = sessionsByDate.get(session.session_date);
+    if (existing) {
+      existing.push(session);
+    } else {
+      sessionsByDate.set(session.session_date, [session]);
+    }
+  }
+
+  // ترتيب الأيام تنازلياً من الأحدث للأقدم
+  const sortedDates = Array.from(sessionsByDate.keys()).sort((a, b) =>
+    b.localeCompare(a),
+  );
+
   let consecutiveAbsences = 0;
   let lastAbsentDate: string | undefined;
 
-  for (const session of sortedSessions) {
-    const status = statusBySession.get(session.id);
+  for (const date of sortedDates) {
+    const daySessions = sessionsByDate.get(date) ?? [];
+    const attendedAnySessionToday = daySessions.some(
+      (s) => statusBySession.get(s.id) === "present",
+    );
 
-    if (status === "present") {
+    if (attendedAnySessionToday) {
       break;
     }
 
-    // يُعتبر غياباً إذا كان مسجلاً "absent" أو لم يُسجّل له حضور في الجلسة
+    // يوم كامل غياب (سواء قداس أو اجتماع أو كليهما) يُحسب يوماً واحداً
     consecutiveAbsences += 1;
     if (!lastAbsentDate) {
-      lastAbsentDate = session.session_date;
+      lastAbsentDate = date;
     }
   }
 
