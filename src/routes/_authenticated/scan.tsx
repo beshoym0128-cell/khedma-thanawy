@@ -78,7 +78,7 @@ function beep(ok: boolean) {
 
 function ScanPage() {
   const { data: me } = useMe();
-  const { data: session } = useTodaySession();
+  const { data: session, isLoading: loadingSession } = useTodaySession();
   const [tab, setTab] = useState<AttendanceTab>("youth");
   const [running, setRunning] = useState(false);
   const [fb, setFb] = useState<Feedback | null>(null);
@@ -190,7 +190,13 @@ function ScanPage() {
         </div>
       )}
 
-      {!session && (
+      {loadingSession && (
+        <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">
+          جاري التحقق من حالة اليوم...
+        </p>
+      )}
+
+      {!loadingSession && !session && (
         <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">
           {me?.isAdmin
             ? "افتح اليوم من الزر بالأعلى قبل تسجيل حضور المخدومين أو الخدام."
@@ -404,7 +410,7 @@ function StaffCheckIn({ sessionId, open }: { sessionId: string; open: boolean })
           staff_id: staffId,
           status: "present",
           recorded_by: u.user.id,
-          timestamp: new Date().toISOString(),
+          recorded_at: new Date().toISOString(),
         },
         { onConflict: "session_id,staff_id" },
       );
