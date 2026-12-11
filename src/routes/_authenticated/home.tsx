@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, QrCode, Settings2, UserX, UserCheck, Users } from "lucide-react";
+import { LogOut, Phone, QrCode, Settings2, UserCheck, Users, UserX, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
@@ -11,6 +12,8 @@ import { type Grade } from "@/lib/attendance";
 import { Brand } from "@/components/app/Brand";
 import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
 import { EditStaff } from "@/components/app/EditStaff";
+
+type FilterGroup = "all" | "present" | "absent" | null;
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -35,10 +38,16 @@ function HomePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
 
+  const [selectedGroup, setSelectedGroup] = useState<FilterGroup>(null);
+
   const mine = youth.filter((y) => canViewYouth(me, y));
 
   const presentIds = new Set(records.filter((r) => r.status === "present").map((r) => r.youth_id));
-  const present = mine.filter((y) => presentIds.has(y.id)).length;
+  const presentYouth = mine.filter((y) => presentIds.has(y.id));
+  const absentYouth = mine.filter((y) => !presentIds.has(y.id));
+
+  const presentCount = presentYouth.length;
+  const absentCount = absentYouth.length;
 
   const roleText = me ? (me.role === "servant" ? "خادم فصل" : ROLE_LABEL[me.role]) : "";
   const sectorText = me?.sector ? SECTOR_LABEL[me.sector] : "";
@@ -47,6 +56,28 @@ function HomePage() {
       ? gradeLabelForSector(me.stage as Grade, me.sector)
       : "";
   const subtitle = [roleText, sectorText, stageText].filter(Boolean).join(" • ");
+
+  function toggleGroup(group: Exclude<FilterGroup, null>) {
+    setSelectedGroup((prev) => (prev === group ? null : group));
+  }
+
+  const activeList =
+    selectedGroup === "all"
+      ? mine
+      : selectedGroup === "present"
+        ? presentYouth
+        : selectedGroup === "absent"
+          ? absentYouth
+          : [];
+
+  const activeTitle =
+    selectedGroup === "all"
+      ? `قائمة المجموعة (${mine.length})`
+      : selectedGroup === "present"
+        ? `الحاضرون اليوم (${presentCount})`
+        : selectedGroup === "absent"
+          ? `الغائبون اليوم (${absentCount})`
+          : "";
 
   async function signOut() {
     await qc.cancelQueries();
@@ -80,10 +111,90 @@ function HomePage() {
           label={me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin ? "مخدومي خدمتي" : "مجموعتي"}
           value={mine.length}
           tone="text-foreground"
+          active={selectedGroup === "all"}
+          onClick={() => toggleGroup("all")}
         />
-        <Stat icon={UserCheck} label="حاضر" value={session ? present : "—"} tone="text-success" />
-        <Stat icon={UserX} label="غائب" value={session ? mine.length - present : "—"} tone="text-destructive" />
+        <Stat
+          icon={UserCheck}
+          label="حاضر"
+          value={session ? presentCount : "—"}
+          tone="text-success"
+          active={selectedGroup === "present"}
+          disabled={!session}
+          onClick={() => toggleGroup("present")}
+        />
+        <Stat
+          icon={UserX}
+          label="غائب"
+          value={session ? absentCount : "—"}
+          tone="text-destructive"
+          active={selectedGroup === "absent"}
+          disabled={!session}
+          onClick={() => toggleGroup("absent")}
+        />
       </div>
+
+      {selectedGroup && session && (
+        <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">{activeTitle}</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              onClick={() => setSelectedGroup(null)}
+              aria-label="إغلاق القائمة"
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+
+          {activeList.length === 0 ? (
+            <p className="py-3 text-center text-sm text-muted-foreground">
+              مفيش أسماء في القائمة دي دلوقتي.
+            </p>
+          ) : (
+            <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {activeList.map((person: any) => {
+                const gradeLabel = person.grade
+                  ? gradeLabelForSector(person.grade as Grade, person.sector ?? me?.sector)
+                  : "";
+                const phone = person.phone || person.mobile || person.parent_phone || "";
+
+                return (
+                  <li
+                    key={person.id}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-background/70 px-3 py-2.5"
+                  >
+                    <Link
+                      to="/youth/$id"
+                      params={{ id: person.id }}
+                      className="min-w-0 flex-1"
+                    >
+                      <p className="truncate font-bold hover:underline">{person.full_name}</p>
+                      {gradeLabel && (
+                        <p className="text-xs text-muted-foreground">{gradeLabel}</p>
+                      )}
+                    </Link>
+
+                    {phone && (
+                      <a
+                        href={`tel:${phone}`}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent/25"
+                        dir="ltr"
+                      >
+                        <Phone className="size-3.5" />
+                        <span>{phone}</span>
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <Button asChild variant="hero" size="lg" className="h-16 w-full text-lg">
         <Link to="/scan">
@@ -116,17 +227,30 @@ function Stat({
   label,
   value,
   tone,
+  active,
+  disabled,
+  onClick,
 }: {
   icon: typeof Users;
   label: string;
   value: number | string;
   tone: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-card p-3">
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`rounded-2xl bg-card p-3 text-right transition ${
+        active ? "ring-2 ring-primary" : "hover:bg-card/80"
+      } ${disabled ? "cursor-default opacity-70" : "cursor-pointer"}`}
+    >
       <Icon className={`size-5 ${tone}`} />
       <p className={`mt-2 text-2xl font-black tabular-nums ${tone}`}>{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    </button>
   );
 }
