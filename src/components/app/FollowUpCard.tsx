@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone } from "lucide-react";
+import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { canViewYouth, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
@@ -21,6 +21,24 @@ interface FollowUpItem {
 }
 
 const MIN_CONSECUTIVE_ABSENCES = 2;
+const STORAGE_KEY = "sanad_followed_up_v1";
+
+function loadFollowedUpMap(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFollowedUpMap(map: Record<string, string>) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // تجاهل أخطاء التخزين المحلي
+  }
+}
 
 export function FollowUpCard() {
   const { data: me } = useMe();
@@ -31,6 +49,19 @@ export function FollowUpCard() {
   });
   const { data: attendance, isLoading } = useFollowUpAttendance();
   const [expanded, setExpanded] = useState(false);
+  const [followedUpMap, setFollowedUpMap] = useState<Record<string, string>>(() =>
+    loadFollowedUpMap(),
+  );
+
+  function handleMarkFollowedUp(item: FollowUpItem) {
+    const key = `${item.kind}:${item.id}`;
+    const cycleToken = item.lastAbsentDate || "current";
+    setFollowedUpMap((prev) => {
+      const next = { ...prev, [key]: cycleToken };
+      saveFollowedUpMap(next);
+      return next;
+    });
+  }
 
   const items = useMemo<FollowUpItem[]>(() => {
     if (!me || !attendance) return [];
@@ -47,7 +78,11 @@ export function FollowUpCard() {
         sessions,
         youthRecords,
       );
-      if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES) {
+      const key = `youth:${y.id}`;
+      const cycleToken = lastAbsentDate || "current";
+      const alreadyFollowedUpForThisAbsence = followedUpMap[key] === cycleToken;
+
+      if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUpForThisAbsence) {
         result.push({
           id: y.id,
           name: y.full_name,
@@ -73,7 +108,11 @@ export function FollowUpCard() {
           sessions,
           staffRecords,
         );
-        if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES) {
+        const key = `servant:${s.id}`;
+        const cycleToken = lastAbsentDate || "current";
+        const alreadyFollowedUpForThisAbsence = followedUpMap[key] === cycleToken;
+
+        if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUpForThisAbsence) {
           result.push({
             id: s.id,
             name: s.full_name || "خادم",
@@ -88,7 +127,7 @@ export function FollowUpCard() {
     }
 
     return result.sort((a, b) => b.consecutiveAbsences - a.consecutiveAbsences);
-  }, [me, youth, servants, attendance]);
+  }, [me, youth, servants, attendance, followedUpMap]);
 
   if (isLoading) {
     return (
@@ -107,7 +146,7 @@ export function FollowUpCard() {
         <div className="min-w-0 flex-1">
           <p className="font-bold">الافتقاد والمتابعة</p>
           <p className="text-xs text-muted-foreground">
-            مفيش حد غاب جلستين متتاليتين أو أكتر لحد دلوقتي.
+            مفيش حد محتاج افتقاد حالياً (غياب يومين متتاليين أو أكتر).
           </p>
         </div>
       </div>
@@ -126,7 +165,7 @@ export function FollowUpCard() {
           <div>
             <h2 className="font-bold">محتاجين افتقاد ومتابعة</h2>
             <p className="text-xs text-muted-foreground">
-              غياب جلستين متتاليتين أو أكتر ({items.length})
+              غياب يومين متتاليين أو أكتر ({items.length})
             </p>
           </div>
         </div>
@@ -177,7 +216,7 @@ export function FollowUpCard() {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {person.phone && (
                 <a
                   href={`tel:${person.phone}`}
@@ -187,8 +226,20 @@ export function FollowUpCard() {
                   <Phone className="size-4" />
                 </a>
               )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleMarkFollowedUp(person)}
+                className="h-8 gap-1 rounded-lg px-2.5 text-xs font-semibold text-success hover:bg-success/10 hover:text-success"
+              >
+                <Check className="size-3.5" />
+                تم الافتقاد
+              </Button>
+
               <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold tabular-nums text-destructive">
-                {person.consecutiveAbsences} جلسات
+                {person.consecutiveAbsences} أيام
               </span>
             </div>
           </li>
