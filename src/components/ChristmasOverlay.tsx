@@ -1,18 +1,16 @@
 import React, { useEffect, useState } from "react";
 
 export function isChristmasSeason(date: Date = new Date()): boolean {
-  const month = date.getMonth() + 1; // 1 = يناير ... 12 = ديسمبر
+  const month = date.getMonth() + 1;
   const day = date.getDate();
-
-  // من 1 ديسمبر حتى 15 يناير من كل سنة
   return month === 12 || (month === 1 && day <= 15);
 }
 
 const FLAKES = Array.from({ length: 24 }, (_, i) => ({
   id: i,
   left: `${(i * 4.2) % 100}%`,
-  size: i % 3 === 0 ? 10 : i % 2 === 0 ? 7 : 5,
-  duration: `${8 + (i % 6) * 2}s`,
+  size: i % 3 === 0 ? 9 : i % 2 === 0 ? 6 : 4,
+  duration: `${9 + (i % 6) * 2}s`,
   delay: `${(i % 7) * -1.4}s`,
   opacity: 0.25 + (i % 4) * 0.15,
   isStar: i % 5 === 0,
@@ -25,7 +23,7 @@ export const ChristmasOverlay: React.FC = () => {
     setActive(isChristmasSeason());
     const timer = setInterval(() => {
       setActive(isChristmasSeason());
-    }, 60 * 60 * 1000); // فحص كل ساعة تحسبًا لتغير التاريخ
+    }, 60 * 60 * 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -35,35 +33,19 @@ export const ChristmasOverlay: React.FC = () => {
     <>
       <style>{`
         @keyframes sanadSnowFall {
-          0% {
-            transform: translate3d(0, -10vh, 0) rotate(0deg);
-          }
-          50% {
-            transform: translate3d(14px, 50vh, 0) rotate(180deg);
-          }
-          100% {
-            transform: translate3d(-10px, 108vh, 0) rotate(360deg);
-          }
+          0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+          50% { transform: translate3d(14px, 50vh, 0) rotate(180deg); }
+          100% { transform: translate3d(-10px, 108vh, 0) rotate(360deg); }
         }
 
-        @keyframes sanadIcemanFloat {
-          0%, 100% {
-            transform: translateY(0px) rotate(-1.5deg);
-          }
-          50% {
-            transform: translateY(-8px) rotate(1.5deg);
-          }
+        @keyframes sanadSnowmanSway {
+          0%, 100% { transform: translateY(0px) rotate(-2deg); }
+          50% { transform: translateY(-5px) rotate(2deg); }
         }
 
         @keyframes sanadStarTwinkle {
-          0%, 100% {
-            opacity: 0.35;
-            transform: scale(0.9);
-          }
-          50% {
-            opacity: 0.95;
-            transform: scale(1.15);
-          }
+          0%, 100% { opacity: 0.3; transform: scale(0.85); }
+          50% { opacity: 0.95; transform: scale(1.15); }
         }
 
         .sanad-flake {
@@ -72,35 +54,30 @@ export const ChristmasOverlay: React.FC = () => {
           pointer-events: none;
           z-index: 20;
           animation: sanadSnowFall linear infinite;
-          color: #e0f2fe;
           user-select: none;
         }
 
         .sanad-star {
-          animation: sanadStarTwinkle 2.6s ease-in-out infinite;
+          animation: sanadStarTwinkle 2.8s ease-in-out infinite;
           color: #fde68a;
         }
 
-        .sanad-iceman-wrap {
+        .sanad-snowman-wrap {
           position: fixed;
           bottom: 14px;
           left: 16px;
           z-index: 25;
           pointer-events: none;
-          animation: sanadIcemanFloat 3.6s ease-in-out infinite;
-          opacity: 0.92;
+          animation: sanadSnowmanSway 4s ease-in-out infinite;
+          filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .sanad-flake,
-          .sanad-iceman-wrap,
-          .sanad-star {
-            animation: none !important;
-          }
+          .sanad-flake, .sanad-snowman-wrap, .sanad-star { animation: none !important; }
         }
       `}</style>
 
-      {/* تلج ونجوم خفيفة في الخلفية من غير ما تعيق الضغط على الأزرار */}
+      {/* ثلج ونجوم ناعمة في الخلفية */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-20">
         {FLAKES.map((item) =>
           item.isStar ? (
@@ -119,7 +96,7 @@ export const ChristmasOverlay: React.FC = () => {
           ) : (
             <span
               key={item.id}
-              className="sanad-flake rounded-full bg-sky-100"
+              className="sanad-flake rounded-full bg-white"
               style={{
                 left: item.left,
                 width: `${item.size}px`,
@@ -127,71 +104,68 @@ export const ChristmasOverlay: React.FC = () => {
                 opacity: item.opacity,
                 animationDuration: item.duration,
                 animationDelay: item.delay,
-                boxShadow: "0 0 8px rgba(186, 230, 253, 0.7)",
+                boxShadow: "0 0 8px rgba(255, 255, 255, 0.8)",
               }}
             />
           )
         )}
       </div>
 
-      {/* شخصية آيس مان (Iceman) مرسومة بـ SVG خفيف في الزاوية */}
-      <div aria-hidden="true" className="sanad-iceman-wrap">
-        <svg
-          width="74"
-          height="92"
-          viewBox="0 0 120 150"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
+      {/* رجل ثلج لطيف بـ SVG ناعم */}
+      <div aria-hidden="true" className="sanad-snowman-wrap">
+        <svg width="68" height="84" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="iceBody" x1="20" y1="15" x2="100" y2="140" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#E0F7FF" />
-              <stop offset="50%" stopColor="#7DD3FC" />
-              <stop offset="100%" stopColor="#0284C7" />
-            </linearGradient>
-            <linearGradient id="iceSpike" x1="0" y1="0" x2="0" y2="1">
+            <radialGradient id="snowBall" cx="40%" cy="35%" r="65%">
               <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#38BDF8" />
+              <stop offset="75%" stopColor="#F1F5F9" />
+              <stop offset="100%" stopColor="#CBD5E1" />
+            </radialGradient>
+            <linearGradient id="scarfRed" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#EF4444" />
+              <stop offset="100%" stopColor="#B91C1C" />
             </linearGradient>
           </defs>
 
-          {/* ظل خفيف تحت القدمين */}
-          <ellipse cx="60" cy="142" rx="28" ry="5" fill="#0F172A" fillOpacity="0.35" />
+          {/* ظل الأرضية */}
+          <ellipse cx="60" cy="142" rx="30" ry="5" fill="#0F172A" fillOpacity="0.3" />
 
-          {/* أشواك جليدية حول الرأس والكتفين (طابع Iceman) */}
-          <polygon points="34,34 20,14 44,24" fill="url(#iceSpike)" />
-          <polygon points="60,24 60,4 70,24" fill="url(#iceSpike)" />
-          <polygon points="86,34 100,14 76,24" fill="url(#iceSpike)" />
-          <polygon points="24,62 8,54 28,50" fill="url(#iceSpike)" />
-          <polygon points="96,62 112,54 92,50" fill="url(#iceSpike)" />
+          {/* ذراعان خشب */}
+          <path d="M32 86 L12 72 M18 76 L14 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M88 86 L108 72 M102 76 L106 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+
+          {/* الكرة السفلية */}
+          <circle cx="60" cy="108" r="32" fill="url(#snowBall)" />
+
+          {/* زراير */}
+          <circle cx="60" cy="96" r="2.8" fill="#1E293B" />
+          <circle cx="60" cy="108" r="2.8" fill="#1E293B" />
+          <circle cx="60" cy="120" r="2.8" fill="#1E293B" />
 
           {/* الرأس */}
-          <circle cx="60" cy="46" r="21" fill="url(#iceBody)" stroke="#BAE6FD" strokeWidth="2" />
+          <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
 
-          {/* عيون جليدية مضيئة */}
-          <ellipse cx="52" cy="45" rx="4" ry="2.5" fill="#0369A1" />
-          <ellipse cx="68" cy="45" rx="4" ry="2.5" fill="#0369A1" />
-          <circle cx="52" cy="45" r="1.4" fill="#FFFFFF" />
-          <circle cx="68" cy="45" r="1.4" fill="#FFFFFF" />
+          {/* الكوفية */}
+          <rect x="40" y="73" width="40" height="9" rx="4.5" fill="url(#scarfRed)" />
+          <path d="M68 79 L76 102 L66 104 L60 80 Z" fill="url(#scarfRed)" />
 
-          {/* ابتسامة خفيفة */}
-          <path d="M53 54 Q60 59 67 54" stroke="#0C4A6E" strokeWidth="2.2" strokeLinecap="round" />
+          {/* عيون وخدود */}
+          <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
+          <circle cx="68" cy="52" r="2.6" fill="#0F172A" />
+          <circle cx="52.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+          <circle cx="68.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+          <ellipse cx="46" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
+          <ellipse cx="74" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
 
-          {/* الجسم والأكتاف */}
-          <path
-            d="M32 74 C36 66, 84 66, 88 74 L94 114 L74 114 L70 94 L50 94 L46 114 L26 114 Z"
-            fill="url(#iceBody)"
-            stroke="#BAE6FD"
-            strokeWidth="2"
-          />
+          {/* أنف جزرة */}
+          <polygon points="60,55 75,58 60,61" fill="#F97316" />
 
-          {/* ذراعان مع لمسة جليد */}
-          <path d="M32 76 L14 96 L22 103 L36 88" fill="url(#iceBody)" stroke="#E0F2FE" strokeWidth="1.5" />
-          <path d="M88 76 L106 96 L98 103 L84 88" fill="url(#iceBody)" stroke="#E0F2FE" strokeWidth="1.5" />
+          {/* ابتسامة */}
+          <path d="M53 64 Q60 69 67 64" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
 
-          {/* الأرجل */}
-          <rect x="42" y="112" width="13" height="26" rx="5" fill="url(#iceBody)" />
-          <rect x="65" y="112" width="13" height="26" rx="5" fill="url(#iceBody)" />
+          {/* طاقية شتوية */}
+          <path d="M39 42 C41 22, 79 22, 81 42 Z" fill="url(#scarfRed)" />
+          <rect x="36" y="39" width="48" height="7" rx="3.5" fill="#F8FAFC" />
+          <circle cx="60" cy="21" r="6" fill="#F8FAFC" />
         </svg>
       </div>
     </>
