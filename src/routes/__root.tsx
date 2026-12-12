@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SessionSelectionProvider } from "@/lib/session-selection";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ChristmasOverlay } from "../components/ChristmasOverlay";
 
 function NotFoundComponent() {
   return (
@@ -145,6 +146,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SessionSelectionProvider><Outlet /></SessionSelectionProvider>
+      <ChristmasOverlay />
       <span className="developer-signature" aria-hidden="true">Beshoy_M</span>
       <Toaster position="top-center" richColors dir="rtl" />
     </QueryClientProvider>
