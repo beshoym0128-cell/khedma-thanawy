@@ -210,4 +210,39 @@ export const ChristmasOverlay: React.FC = () => {
           <path d="M32 86 L12 72 M18 76 L14 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
 
           {/* ذراع يمين بتلوّح */}
-          <g className="sanad-wave-
+          <g className="sanad-wave-arm">
+            <path d="M88 86 L108 70 M102 74 L107 63" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+
+          {/* الكرة السفلية */}
+          <circle cx="60" cy="108" r="32" fill="url(#snowBall)" />
+
+          {/* زراير */}
+          <circle cx="60" cy="96" r="2.8" fill="#1E293B" />
+          <circle cx="60" cy="108" r="2.8" fill="#1E293B" />
+          <circle cx="60" cy="120" r="2.8" fill="#1E293B" />
+
+          {/* الكوفية */}
+          <rect x="40" y="73" width="40" height="9" rx="4.5" fill="url(#scarfRed)" />
+          <path d="M68 79 L76 102 L66 104 L60 80 Z" fill="url(#scarfRed)" />
+
+          {/* الرأس والطاقية بحركة خفيفة */}
+          <g className="sanad-head-group">
+            <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
+            <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
+            <circle cx="68" cy="52" r="2.6" fill="#0F172A" />
+            <circle cx="52.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+            <circle cx="68.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+            <ellipse cx="46" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
+            <ellipse cx="74" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
+            <polygon points="60,55 75,58 60,61" fill="#F97316" />
+            <path d="M53 64 Q60 69 67 64" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
+            <path d="M39 42 C41 22, 79 22, 81 42 Z" fill="url(#scarfRed)" />
+            <rect x="36" y="39" width="48" height="7" rx="3.5" fill="#F8FAFC" />
+            <circle cx="60" cy="21" r="6" fill="#F8FAFC" />
+          </g>
+        </svg>
+      </div>
+    </>
+  );
+};
