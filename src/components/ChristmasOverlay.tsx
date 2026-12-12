@@ -14,11 +14,11 @@ const FLAKES = Array.from({ length: 24 }, (_, i) => ({
   size: i % 3 === 0 ? 9 : i % 2 === 0 ? 6 : 4,
   duration: `${9 + (i % 6) * 2}s`,
   delay: `${(i % 7) * -1.4}s`,
-  opacity: 0.28 + (i % 4) * 0.14,
-  isStar: i % 5 === 0,
+  opacity: 0.3 + (i % 4) * 0.14,
+  isStar: i % 4 === 0,
 }));
 
-function BethlehemStarIcon({ size }: { size: number }) {
+function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: boolean }) {
   return (
     <svg
       width={size}
@@ -26,14 +26,18 @@ function BethlehemStarIcon({ size }: { size: number }) {
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      style={{ filter: "drop-shadow(0 0 6px rgba(253, 224, 71, 0.85))" }}
+      style={{
+        filter: glowing
+          ? "drop-shadow(0 0 12px rgba(253, 224, 71, 0.95)) drop-shadow(0 0 24px rgba(251, 191, 36, 0.65))"
+          : "drop-shadow(0 0 6px rgba(253, 224, 71, 0.85))",
+      }}
     >
       {/* الأشعة الطولية والعرضية لنجمة الميلاد */}
-      <polygon points="32,2 36,27 62,32 36,37 32,62 28,37 2,32 28,27" fill="#FDE047" />
+      <polygon points="32,1 37,27 63,32 37,37 32,63 27,37 1,32 27,27" fill="#FEF08A" />
       {/* الأشعة القطرية */}
-      <polygon points="12,12 30,29 52,12 35,30 52,52 34,35 12,52 29,34" fill="#FBBF24" fillOpacity="0.85" />
+      <polygon points="10,10 30,29 54,10 35,30 54,54 34,35 10,54 29,34" fill="#FBBF24" />
       {/* قلب مضيء */}
-      <circle cx="32" cy="32" r="5" fill="#FEF9C3" />
+      <circle cx="32" cy="32" r="6" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -60,19 +64,35 @@ export const ChristmasOverlay: React.FC = () => {
           100% { transform: translate3d(-10px, 108vh, 0) rotate(360deg); }
         }
 
-        @keyframes sanadSnowmanSway {
+        @keyframes sanadSnowmanBounce {
           0%, 100% { transform: translateY(0px) rotate(-2deg); }
-          50% { transform: translateY(-5px) rotate(2deg); }
+          50% { transform: translateY(-10px) rotate(2.5deg); }
+        }
+
+        @keyframes sanadArmWave {
+          0%, 100% { transform: rotate(0deg); }
+          35% { transform: rotate(-24deg); }
+          70% { transform: rotate(12deg); }
+        }
+
+        @keyframes sanadHeadNod {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(-5deg); }
         }
 
         @keyframes sanadStarTwinkle {
-          0%, 100% { opacity: 0.55; transform: scale(0.9); }
-          50% { opacity: 1; transform: scale(1.15); }
+          0%, 100% { opacity: 0.7; transform: scale(0.95); }
+          50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        @keyframes sanadHeroStarPulse {
+          0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+          50% { transform: scale(1.12) rotate(6deg); opacity: 1; }
         }
 
         .sanad-flake {
           position: fixed;
-          top: -24px;
+          top: -28px;
           pointer-events: none;
           z-index: 20;
           animation: sanadSnowFall linear infinite;
@@ -80,7 +100,16 @@ export const ChristmasOverlay: React.FC = () => {
         }
 
         .sanad-star-wrap {
-          animation: sanadStarTwinkle 2.8s ease-in-out infinite;
+          animation: sanadStarTwinkle 2.4s ease-in-out infinite;
+        }
+
+        .sanad-hero-star {
+          position: fixed;
+          top: 22px;
+          right: 26px;
+          z-index: 22;
+          pointer-events: none;
+          animation: sanadHeroStarPulse 3.2s ease-in-out infinite;
         }
 
         .sanad-snowman-wrap {
@@ -89,16 +118,38 @@ export const ChristmasOverlay: React.FC = () => {
           left: 16px;
           z-index: 25;
           pointer-events: none;
-          animation: sanadSnowmanSway 4s ease-in-out infinite;
-          filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+          animation: sanadSnowmanBounce 2.8s ease-in-out infinite;
+          filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+        }
+
+        .sanad-wave-arm {
+          transform-origin: 88px 86px;
+          animation: sanadArmWave 1.6s ease-in-out infinite;
+        }
+
+        .sanad-head-group {
+          transform-origin: 60px 56px;
+          animation: sanadHeadNod 2.8s ease-in-out infinite;
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .sanad-flake, .sanad-snowman-wrap, .sanad-star-wrap { animation: none !important; }
+          .sanad-flake,
+          .sanad-snowman-wrap,
+          .sanad-star-wrap,
+          .sanad-hero-star,
+          .sanad-wave-arm,
+          .sanad-head-group {
+            animation: none !important;
+          }
         }
       `}</style>
 
-      {/* ثلج ونجمة الميلاد في الخلفية */}
+      {/* نجمة الميلاد الرئيسية الواضحة في السماء */}
+      <div aria-hidden="true" className="sanad-hero-star">
+        <BethlehemStarIcon size={54} glowing />
+      </div>
+
+      {/* ثلج ونجوم ميلاد متساقطة في الخلفية */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-20">
         {FLAKES.map((item) =>
           item.isStar ? (
@@ -111,7 +162,7 @@ export const ChristmasOverlay: React.FC = () => {
                 animationDelay: item.delay,
               }}
             >
-              <BethlehemStarIcon size={item.size + 12} />
+              <BethlehemStarIcon size={item.size + 18} glowing={false} />
             </span>
           ) : (
             <span
@@ -131,9 +182,9 @@ export const ChristmasOverlay: React.FC = () => {
         )}
       </div>
 
-      {/* رجل الثلج اللطيف مرفوع لفوق */}
+      {/* رجل الثلج بحركة ترحيب واهتزاز لطيف */}
       <div aria-hidden="true" className="sanad-snowman-wrap">
-        <svg width="68" height="84" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="72" height="88" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <radialGradient id="snowBall" cx="40%" cy="35%" r="65%">
               <stop offset="0%" stopColor="#FFFFFF" />
@@ -147,11 +198,15 @@ export const ChristmasOverlay: React.FC = () => {
           </defs>
 
           {/* ظل الأرضية */}
-          <ellipse cx="60" cy="142" rx="30" ry="5" fill="#0F172A" fillOpacity="0.3" />
+          <ellipse cx="60" cy="142" rx="30" ry="5" fill="#0F172A" fillOpacity="0.35" />
 
-          {/* ذراعان خشب */}
+          {/* ذراع يسار ثابتة */}
           <path d="M32 86 L12 72 M18 76 L14 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M88 86 L108 72 M102 76 L106 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+
+          {/* ذراع يمين بتلوّح */}
+          <g className="sanad-wave-arm">
+            <path d="M88 86 L108 70 M102 74 L107 63" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+          </g>
 
           {/* الكرة السفلية */}
           <circle cx="60" cy="108" r="32" fill="url(#snowBall)" />
@@ -161,31 +216,25 @@ export const ChristmasOverlay: React.FC = () => {
           <circle cx="60" cy="108" r="2.8" fill="#1E293B" />
           <circle cx="60" cy="120" r="2.8" fill="#1E293B" />
 
-          {/* الرأس */}
-          <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
-
           {/* الكوفية */}
           <rect x="40" y="73" width="40" height="9" rx="4.5" fill="url(#scarfRed)" />
           <path d="M68 79 L76 102 L66 104 L60 80 Z" fill="url(#scarfRed)" />
 
-          {/* عيون وخدود */}
-          <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
-          <circle cx="68" cy="52" r="2.6" fill="#0F172A" />
-          <circle cx="52.8" cy="51.2" r="0.9" fill="#FFFFFF" />
-          <circle cx="68.8" cy="51.2" r="0.9" fill="#FFFFFF" />
-          <ellipse cx="46" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
-          <ellipse cx="74" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
-
-          {/* أنف جزرة */}
-          <polygon points="60,55 75,58 60,61" fill="#F97316" />
-
-          {/* ابتسامة */}
-          <path d="M53 64 Q60 69 67 64" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
-
-          {/* طاقية شتوية */}
-          <path d="M39 42 C41 22, 79 22, 81 42 Z" fill="url(#scarfRed)" />
-          <rect x="36" y="39" width="48" height="7" rx="3.5" fill="#F8FAFC" />
-          <circle cx="60" cy="21" r="6" fill="#F8FAFC" />
+          {/* الرأس والطاقية بحركة خفيفة */}
+          <g className="sanad-head-group">
+            <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
+            <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
+            <circle cx="68" cy="52" r="2.6" fill="#0F172A" />
+            <circle cx="52.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+            <circle cx="68.8" cy="51.2" r="0.9" fill="#FFFFFF" />
+            <ellipse cx="46" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
+            <ellipse cx="74" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
+            <polygon points="60,55 75,58 60,61" fill="#F97316" />
+            <path d="M53 64 Q60 69 67 64" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
+            <path d="M39 42 C41 22, 79 22, 81 42 Z" fill="url(#scarfRed)" />
+            <rect x="36" y="39" width="48" height="7" rx="3.5" fill="#F8FAFC" />
+            <circle cx="60" cy="21" r="6" fill="#F8FAFC" />
+          </g>
         </svg>
       </div>
     </>
