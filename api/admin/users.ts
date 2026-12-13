@@ -6,10 +6,14 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const supabaseAdmin = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+    const supabaseUrl = process.env['SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'];
+    const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return res.status(500).json({ error: 'إعدادات Supabase على السيرفر ناقصة' });
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
     const { data, error } = await supabaseAdmin.auth.admin.listUsers();
 
@@ -17,10 +21,10 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: error.message });
     }
 
-    const users = data.users.map((u) => ({
+    const users = data.users.map((u: any) => ({
       id: u.id,
       email: u.email,
-      name: u.user_metadata?.full_name || u.user_metadata?.name || 'بدون اسم',
+      name: u.user_metadata?.['full_name'] || u.user_metadata?.['name'] || 'بدون اسم',
       last_sign_in: u.last_sign_in_at,
     }));
 
