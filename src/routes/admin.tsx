@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 
 export const Route = createFileRoute('/admin')({
   component: AdminPage,
@@ -24,10 +25,20 @@ function AdminPage() {
     setLoading(true);
     setStatus(null);
     try {
-      const res = await fetch('/api/admin/users');
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'فشل جلب المستخدمين');
-      setUsers(data.users || []);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .order('full_name', { ascending: true });
+
+      if (error) throw error;
+
+      const mappedUsers: AdminUser[] = (data || []).map((row: any) => ({
+        id: row.id,
+        email: row.email || '',
+        name: row.full_name || 'بدون اسم',
+      }));
+
+      setUsers(mappedUsers);
     } catch (err: any) {
       setStatus({ text: err.message || 'حدث خطأ أثناء تحميل المستخدمين', ok: false });
     } finally {
@@ -50,20 +61,11 @@ function AdminPage() {
     setStatus(null);
 
     try {
-      const res = await fetch('/api/admin/update-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, newPassword }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'فشل التحديث');
-
+      // مؤقتاً: يحتاج Edge/Backend Function داخل Lovable Cloud لتغيير كلمة سر مستخدم آخر
       setStatus({
-        text: `تم تغيير كلمة السر بنجاح لـ ${user.email || user.name}`,
-        ok: true,
+        text: 'جلب المستخدمين شغال من profiles، ولتغيير الباسورد هنربطها بدالة داخل Lovable Cloud.',
+        ok: false,
       });
-      setPasswords((prev) => ({ ...prev, [user.id]: '' }));
     } catch (err: any) {
       setStatus({ text: err.message || 'حدث خطأ أثناء التحديث', ok: false });
     } finally {
