@@ -18,15 +18,16 @@ const FLAKES: Array<{
   delay: string;
   opacity: number;
   kind: FlakeKind;
-}> = Array.from({ length: 28 }, (_, i) => {
-  const kind: FlakeKind = i % 4 === 0 ? "star" : i % 3 === 0 ? "snowflake" : "snow";
+}> = Array.from({ length: 32 }, (_, i) => {
+  const kind: FlakeKind =
+    i % 5 === 0 ? "star" : i % 2 === 0 ? "snowflake" : "snow";
   return {
     id: i,
-    left: `${((i * 3.7) % 100).toFixed(1)}%`,
+    left: `${((i * 3.1) % 96 + 2).toFixed(1)}%`,
     size: i % 3 === 0 ? 10 : i % 2 === 0 ? 7 : 5,
-    duration: `${9 + (i % 6) * 2}s`,
-    delay: `${(i % 7) * -1.4}s`,
-    opacity: 0.35 + (i % 4) * 0.14,
+    duration: `${8 + (i % 6) * 2}s`,
+    delay: `${(i % 7) * -1.3}s`,
+    opacity: 0.45 + (i % 4) * 0.14,
     kind,
   };
 });
@@ -55,7 +56,7 @@ function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: b
   );
 }
 
-function SnowFlakeIcon({ size, opacity = 0.85 }: { size: number; opacity?: number }) {
+function SnowFlakeIcon({ size }: { size: number }) {
   return (
     <svg
       width={size}
@@ -64,29 +65,29 @@ function SnowFlakeIcon({ size, opacity = 0.85 }: { size: number; opacity?: numbe
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       style={{
-        opacity,
-        filter: "drop-shadow(0 0 6px rgba(224, 242, 254, 0.85))",
+        display: "block",
+        filter: "drop-shadow(0 0 6px rgba(56, 189, 248, 0.9)) drop-shadow(0 2px 4px rgba(15, 23, 42, 0.45))",
       }}
     >
-      <g stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
         {/* المحاور الرئيسية الثلاثة */}
-        <line x1="32" y1="5" x2="32" y2="59" />
-        <line x1="8.6" y1="18.5" x2="55.4" y2="45.5" />
-        <line x1="55.4" y1="18.5" x2="8.6" y2="45.5" />
+        <line x1="32" y1="4" x2="32" y2="60" />
+        <line x1="7.7" y1="18" x2="56.3" y2="46" />
+        <line x1="56.3" y1="18" x2="7.7" y2="46" />
 
         {/* تفرعات الذراع العلوي والسفلي */}
-        <path d="M25 12 L32 19 L39 12" />
-        <path d="M25 52 L32 45 L39 52" />
+        <path d="M24 12 L32 20 L40 12" />
+        <path d="M24 52 L32 44 L40 52" />
 
         {/* تفرعات الذراع العلوي الأيمن والسفلي الأيسر */}
-        <path d="M49 14 L46 23 L54 26" />
-        <path d="M15 50 L18 41 L10 38" />
+        <path d="M50 13 L46.5 23.5 L55.5 27" />
+        <path d="M14 51 L17.5 40.5 L8.5 37" />
 
         {/* تفرعات الذراع العلوي الأيسر والسفلي الأيمن */}
-        <path d="M10 26 L18 23 L15 14" />
-        <path d="M54 38 L46 41 L49 50" />
+        <path d="M8.5 27 L17.5 23.5 L14 13" />
+        <path d="M55.5 37 L46.5 40.5 L50 51" />
       </g>
-      <circle cx="32" cy="32" r="3.5" fill="#E0F2FE" />
+      <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -141,9 +142,9 @@ export const ChristmasOverlay: React.FC = () => {
 
         .sanad-flake {
           position: fixed;
-          top: -28px;
+          top: -36px;
           pointer-events: none;
-          z-index: 20;
+          z-index: 25;
           animation: sanadSnowFall linear infinite;
           user-select: none;
         }
@@ -156,7 +157,7 @@ export const ChristmasOverlay: React.FC = () => {
           position: fixed;
           top: 22px;
           right: 92px;
-          z-index: 22;
+          z-index: 26;
           pointer-events: none;
           animation: sanadHeroStarPulse 3.2s ease-in-out infinite;
         }
@@ -171,7 +172,7 @@ export const ChristmasOverlay: React.FC = () => {
           position: fixed;
           bottom: 130px;
           left: 16px;
-          z-index: 25;
+          z-index: 26;
           pointer-events: none;
           animation: sanadSnowmanBounce 2.8s ease-in-out infinite;
           filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
@@ -230,11 +231,12 @@ export const ChristmasOverlay: React.FC = () => {
                 className="sanad-flake"
                 style={{
                   left: item.left,
+                  opacity: Math.min(1, item.opacity + 0.3),
                   animationDuration: item.duration,
                   animationDelay: item.delay,
                 }}
               >
-                <SnowFlakeIcon size={item.size + 14} opacity={Math.min(1, item.opacity + 0.25)} />
+                <SnowFlakeIcon size={item.size + 22} />
               </span>
             );
           }
