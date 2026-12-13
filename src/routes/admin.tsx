@@ -1,73 +1,179 @@
 import { createFileRoute } from '@tanstack/react-router';
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export const Route = createFileRoute('/admin')({
   component: AdminPage,
 });
 
-function AdminPage() {
-  const [userId, setUserId] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [status, setStatus] = useState('');
+interface AdminUser {
+  id: string;
+  email?: string;
+  name: string;
+  last_sign_in?: string;
+}
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus('جاري التحديث...');
+function AdminPage() {
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [search, setSearch] = useState('');
+  const [passwords, setPasswords] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const loadUsers = async () => {
+    setLoading(true);
+    setStatus(null);
+    try {
+      const res = await fetch('/api/admin/users');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'فشل جلب المستخدمين');
+      setUsers(data.users || []);
+    } catch (err: any) {
+      setStatus({ text: err.message || 'حدث خطأ أثناء تحميل المستخدمين', ok: false });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const handleUpdatePassword = async (user: AdminUser) => {
+    const newPassword = passwords[user.id]?.trim() || '';
+    if (newPassword.length < 6) {
+      setStatus({ text: 'كلمة السر لازم تكون 6 أحرف أو أرقام على الأقل', ok: false });
+      return;
+    }
+
+    setUpdatingId(user.id);
+    setStatus(null);
 
     try {
       const res = await fetch('/api/admin/update-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, newPassword }),
+        body: JSON.stringify({ userId: user.id, newPassword }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل التحديث');
 
-      setStatus('تم تغيير كلمة السر بنجاح!');
+      setStatus({
+        text: `تم تغيير كلمة السر بنجاح لـ ${user.email || user.name}`,
+        ok: true,
+      });
+      setPasswords((prev) => ({ ...prev, [user.id]: '' }));
     } catch (err: any) {
-      setStatus(err.message);
+      setStatus({ text: err.message || 'حدث خطأ أثناء التحديث', ok: false });
+    } finally {
+      setUpdatingId(null);
     }
   };
 
+  const filteredUsers = users.filter((u) => {
+    const q = search.toLowerCase();
+    return (
+      u.name?.toLowerCase().includes(q) ||
+      u.email?.toLowerCase().includes(q) ||
+      u.id?.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div style={{ padding: '20px', maxWidth: '400px', margin: '0 auto' }}>
-      <h1>لوحة تحكم الأدمن</h1>
-      <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-        <div>
-          <label>معرف المستخدم (User ID):</label>
-          <input
-            type="text"
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            required
-            style={{ width: '100%', padding: '8px' }}
-          />
-        </div>
-        <div>
-          <label>كلمة السر الجديدة:</label>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-            style={{ width: '100%', padding: '8px' }}
-          />
-        </div>
+    <div dir="rtl" style={{ padding: '20px', maxWidth: '640px', margin: '0 auto', fontFamily: 'sans-serif' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h1 style={{ margin: 0, fontSize: '22px' }}>لوحة تحكم الأدمن</h1>
         <button
-          type="submit"
+          type="button"
+          onClick={loadUsers}
+          style={{ padding: '8px 14px', cursor: 'pointer', borderRadius: '6px', border: '1px solid #ccc' }}
+        >
+          تحديث القائمة
+        </button>
+      </div>
+
+      {status && (
+        <div
           style={{
-            padding: '10px',
-            backgroundColor: 'green',
-            color: 'white',
-            border: 'none',
-            cursor: 'pointer',
+            padding: '10px 14px',
+            marginBottom: '14px',
+            borderRadius: '8px',
+            fontWeight: 'bold',
+            backgroundColor: status.ok ? '#dcfce7' : '#fee2e2',
+            color: status.ok ? '#166534' : '#991b1b',
           }}
         >
-          تحديث كلمة السر
-        </button>
-      </form>
-      {status && <p style={{ marginTop: '15px', fontWeight: 'bold' }}>{status}</p>}
+          {status.text}
+        </div>
+      )}
+
+      <input
+        type="text"
+        placeholder="ابحث بالاسم أو الإيميل أو ID..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
+      />
+
+      {loading ? (
+        <p>جاري تحميل المستخدمين...</p>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {filteredUsers.map((user) => (
+            <div
+              key={user.id}
+              style={{
+                border: '1px solid #ddd',
+                borderRadius: '10px',
+                padding: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 'bold' }}>{user.name}</div>
+                <div style={{ fontSize: '13px', color: '#555' }} dir="ltr">
+                  {user.email || 'بدون إيميل'}
+                </div>
+                <div style={{ fontSize: '11px', color: '#888' }} dir="ltr">
+                  ID: {user.id}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="password"
+                  placeholder="كلمة السر الجديدة (6+ أحرف)"
+                  value={passwords[user.id] || ''}
+                  onChange={(e) => setPasswords((prev) => ({ ...prev, [user.id]: e.target.value }))}
+                  style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid #ccc' }}
+                  dir="ltr"
+                />
+                <button
+                  type="button"
+                  disabled={updatingId === user.id}
+                  onClick={() => handleUpdatePassword(user)}
+                  style={{
+                    padding: '8px 16px',
+                    backgroundColor: '#16a34a',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: updatingId === user.id ? 'not-allowed' : 'pointer',
+                    opacity: updatingId === user.id ? 0.6 : 1,
+                  }}
+                >
+                  {updatingId === user.id ? 'جاري...' : 'تحديث كلمة السر'}
+                </button>
+              </div>
+            </div>
+          ))}
+
+          {filteredUsers.length === 0 && <p>لا يوجد مستخدمون مطابقون للبحث.</p>}
+        </div>
+      )}
     </div>
   );
 }
