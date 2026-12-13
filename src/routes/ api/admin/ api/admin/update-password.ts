@@ -1,27 +1,71 @@
-import { createClient } from "@supabase/supabase-js";
-import { NextRequest, NextResponse } from "next/server";
+import { createClient } from '@supabase/supabase-js';
 
-export async function POST(req: NextRequest) {
+export async function POST(request: Request) {
   try {
-    const { userId, newPassword } = await req.json();
+    const { email, newPassword } = await request.json();
 
-    if (!userId || !newPassword) {
-      return NextResponse.json({ error: "البيانات ناقصة" }, { status: 400 });
+    if (!email || !newPassword) {
+      return new Response(
+        JSON.stringify({ error: 'برجاء إدخال البريد الإلكتروني وكلمة السر الجديدة.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    const supabaseAdmin = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-      password: newPassword,
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new Response(
+        JSON.stringify({ error: 'إعدادات Supabase غير مكتملة على السيرفر.' }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    if (error) throw error;
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const { data: usersData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
 
-    return NextResponse.json({ message: "تم تغيير كلمة السر بنجاح" });
+    if (listError) {
+      return new Response(
+        JSON.stringify({ error: listError.message || 'تعذر البحث عن المستخدم.' }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const targetUser = usersData?.users?.find(
+      (u) => (u.email || '').toLowerCase() === normalizedEmail
+    );
+
+    if (!targetUser) {
+      return new Response(
+        JSON.stringify({ error: 'لم يتم العثور على مستخدم بهذا البريد الإلكتروني.' }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+      targetUser.id,
+      { password: newPassword }
+    );
+
+    if (updateError) {
+      return new Response(
+        JSON.stringify({ error: updateError.message || 'فشل تحديث كلمة السر.' }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ message: 'تم تحديث كلمة السر بنجاح.' }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return new Response(
+      JSON.stringify({ error: err?.message || 'حدث خطأ غير متوقع.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
   }
 }
