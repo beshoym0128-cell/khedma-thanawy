@@ -8,15 +8,28 @@ export function isChristmasSeason(date: Date = new Date()): boolean {
   return month === 12 || (month === 1 && day <= 15);
 }
 
-const FLAKES = Array.from({ length: 24 }, (_, i) => ({
-  id: i,
-  left: `${(i * 4.2) % 100}%`,
-  size: i % 3 === 0 ? 9 : i % 2 === 0 ? 6 : 4,
-  duration: `${9 + (i % 6) * 2}s`,
-  delay: `${(i % 7) * -1.4}s`,
-  opacity: 0.3 + (i % 4) * 0.14,
-  isStar: i % 4 === 0,
-}));
+type FlakeKind = "star" | "snowflake" | "snow";
+
+const FLAKES: Array<{
+  id: number;
+  left: string;
+  size: number;
+  duration: string;
+  delay: string;
+  opacity: number;
+  kind: FlakeKind;
+}> = Array.from({ length: 28 }, (_, i) => {
+  const kind: FlakeKind = i % 4 === 0 ? "star" : i % 3 === 0 ? "snowflake" : "snow";
+  return {
+    id: i,
+    left: `${((i * 3.7) % 100).toFixed(1)}%`,
+    size: i % 3 === 0 ? 10 : i % 2 === 0 ? 7 : 5,
+    duration: `${9 + (i % 6) * 2}s`,
+    delay: `${(i % 7) * -1.4}s`,
+    opacity: 0.35 + (i % 4) * 0.14,
+    kind,
+  };
+});
 
 function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: boolean }) {
   return (
@@ -38,6 +51,42 @@ function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: b
       <polygon points="10,10 30,29 54,10 35,30 54,54 34,35 10,54 29,34" fill="#FBBF24" />
       {/* قلب مضيء */}
       <circle cx="32" cy="32" r="6" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function SnowFlakeIcon({ size, opacity = 0.85 }: { size: number; opacity?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{
+        opacity,
+        filter: "drop-shadow(0 0 6px rgba(224, 242, 254, 0.85))",
+      }}
+    >
+      <g stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+        {/* المحاور الرئيسية الثلاثة */}
+        <line x1="32" y1="5" x2="32" y2="59" />
+        <line x1="8.6" y1="18.5" x2="55.4" y2="45.5" />
+        <line x1="55.4" y1="18.5" x2="8.6" y2="45.5" />
+
+        {/* تفرعات الذراع العلوي والسفلي */}
+        <path d="M25 12 L32 19 L39 12" />
+        <path d="M25 52 L32 45 L39 52" />
+
+        {/* تفرعات الذراع العلوي الأيمن والسفلي الأيسر */}
+        <path d="M49 14 L46 23 L54 26" />
+        <path d="M15 50 L18 41 L10 38" />
+
+        {/* تفرعات الذراع العلوي الأيسر والسفلي الأيمن */}
+        <path d="M10 26 L18 23 L15 14" />
+        <path d="M54 38 L46 41 L49 50" />
+      </g>
+      <circle cx="32" cy="32" r="3.5" fill="#E0F2FE" />
     </svg>
   );
 }
@@ -155,22 +204,42 @@ export const ChristmasOverlay: React.FC = () => {
         <BethlehemStarIcon size={54} glowing />
       </div>
 
-      {/* ثلج ونجوم ميلاد متساقطة في الخلفية */}
+      {/* ثلج ونجوم ثلج وميلاد متساقطة في الخلفية */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-20">
-        {FLAKES.map((item) =>
-          item.isStar ? (
-            <span
-              key={item.id}
-              className="sanad-flake sanad-star-wrap"
-              style={{
-                left: item.left,
-                animationDuration: item.duration,
-                animationDelay: item.delay,
-              }}
-            >
-              <BethlehemStarIcon size={item.size + 18} glowing={false} />
-            </span>
-          ) : (
+        {FLAKES.map((item) => {
+          if (item.kind === "star") {
+            return (
+              <span
+                key={item.id}
+                className="sanad-flake sanad-star-wrap"
+                style={{
+                  left: item.left,
+                  animationDuration: item.duration,
+                  animationDelay: item.delay,
+                }}
+              >
+                <BethlehemStarIcon size={item.size + 18} glowing={false} />
+              </span>
+            );
+          }
+
+          if (item.kind === "snowflake") {
+            return (
+              <span
+                key={item.id}
+                className="sanad-flake"
+                style={{
+                  left: item.left,
+                  animationDuration: item.duration,
+                  animationDelay: item.delay,
+                }}
+              >
+                <SnowFlakeIcon size={item.size + 14} opacity={Math.min(1, item.opacity + 0.25)} />
+              </span>
+            );
+          }
+
+          return (
             <span
               key={item.id}
               className="sanad-flake rounded-full bg-white"
@@ -184,8 +253,8 @@ export const ChristmasOverlay: React.FC = () => {
                 boxShadow: "0 0 8px rgba(255, 255, 255, 0.8)",
               }}
             />
-          )
-        )}
+          );
+        })}
       </div>
 
       {/* رجل الثلج بحركة ترحيب واهتزاز لطيف */}
