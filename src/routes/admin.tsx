@@ -1,180 +1,89 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export const Route = createFileRoute('/admin')({
+  head: () => ({ meta: [{ title: 'لوحة الأدمن — خدمة ثانوي' }] }),
   component: AdminPage,
 });
 
-interface AdminUser {
-  id: string;
-  email?: string;
-  name: string;
-  last_sign_in?: string;
+type AdminUser = { id: string; email: string; name: string; role: string; last_sign_in: string | null };
+const ROLE: Record<string, string> = { admin: 'أمين الخدمة', supervisor: 'مشرف عام', servant: 'خادم' };
+
+/** Calls our server with the signed-in user's token; the server decides if they are an admin. */
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('سجّل دخول الأول');
+  const res = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'حصل خطأ');
+  return json as T;
 }
 
 function AdminPage() {
-  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [passwords, setPasswords] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [issued, setIssued] = useState<{ name: string; email: string; password: string } | null>(null);
 
-  const loadUsers = async () => {
-    setLoading(true);
-    setStatus(null);
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, email')
-        .order('full_name', { ascending: true });
-
-      if (error) throw error;
-
-      const mappedUsers: AdminUser[] = (data || []).map((row: any) => ({
-        id: row.id,
-        email: row.email || '',
-        name: row.full_name || 'بدون اسم',
-      }));
-
-      setUsers(mappedUsers);
-    } catch (err: any) {
-      setStatus({ text: err.message || 'حدث خطأ أثناء تحميل المستخدمين', ok: false });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadUsers();
+  const load = useCallback(async () => {
+    setError('');
+    try { setUsers((await api<{ users: AdminUser[] }>('/api/admin/users')).users); }
+    catch (e) { setUsers([]); setError(e instanceof Error ? e.message : 'حصل خطأ'); }
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
-  const handleUpdatePassword = async (user: AdminUser) => {
-    const newPassword = passwords[user.id]?.trim() || '';
-    if (newPassword.length < 6) {
-      setStatus({ text: 'كلمة السر لازم تكون 6 أحرف أو أرقام على الأقل', ok: false });
-      return;
-    }
-
-    setUpdatingId(user.id);
-    setStatus(null);
-
+  async function reset(u: AdminUser) {
+    if (!window.confirm(`إنشاء باسورد جديد لـ ${u.name}؟ الباسورد القديم هيتلغي.`)) return;
+    setBusyId(u.id);
     try {
-      // مؤقتاً: يحتاج Edge/Backend Function داخل Lovable Cloud لتغيير كلمة سر مستخدم آخر
-      setStatus({
-        text: 'جلب المستخدمين شغال من profiles، ولتغيير الباسورد هنربطها بدالة داخل Lovable Cloud.',
-        ok: false,
-      });
-    } catch (err: any) {
-      setStatus({ text: err.message || 'حدث خطأ أثناء التحديث', ok: false });
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+      const { password } = await api<{ password: string }>('/api/admin/update-password', { method: 'POST', body: JSON.stringify({ userId: u.id }) });
+      setIssued({ name: u.name, email: u.email, password });
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'تعذر تغيير الباسورد'); }
+    finally { setBusyId(null); }
+  }
 
-  const filteredUsers = users.filter((u) => {
-    const q = search.toLowerCase();
-    return (
-      u.name?.toLowerCase().includes(q) ||
-      u.email?.toLowerCase().includes(q) ||
-      u.id?.toLowerCase().includes(q)
-    );
-  });
+  const q = search.trim().toLowerCase();
+  const list = (users ?? []).filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
 
   return (
-    <div dir="rtl" style={{ padding: '20px', maxWidth: '640px', margin: '0 auto', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h1 style={{ margin: 0, fontSize: '22px' }}>لوحة تحكم الأدمن</h1>
-        <button
-          type="button"
-          onClick={loadUsers}
-          style={{ padding: '8px 14px', cursor: 'pointer', borderRadius: '6px', border: '1px solid #ccc' }}
-        >
-          تحديث القائمة
-        </button>
-      </div>
+    <div dir="rtl" className="mx-auto max-w-lg space-y-4 px-4 py-6">
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-black">لوحة الأدمن</h1><Button variant="outline" size="sm" onClick={load}>تحديث</Button></div>
 
-      {status && (
-        <div
-          style={{
-            padding: '10px 14px',
-            marginBottom: '14px',
-            borderRadius: '8px',
-            fontWeight: 'bold',
-            backgroundColor: status.ok ? '#dcfce7' : '#fee2e2',
-            color: status.ok ? '#166534' : '#991b1b',
-          }}
-        >
-          {status.text}
+      {issued && (
+        <div role="status" className="space-y-2 rounded-2xl border-2 border-primary bg-card p-4">
+          <p className="font-bold">الباسورد الجديد لـ {issued.name}</p>
+          <p className="break-all text-sm text-muted-foreground" dir="ltr">{issued.email}</p>
+          <p className="select-all rounded-xl bg-muted p-3 text-center text-2xl font-black tracking-wider" dir="ltr">{issued.password}</p>
+          <p className="text-xs text-muted-foreground">بيظهر مرة واحدة بس. ابعته للشخص وقوله يغيّره بعد الدخول.</p>
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={() => { void navigator.clipboard?.writeText(issued.password).then(() => toast.success('تم النسخ')); }}>نسخ</Button>
+            <Button variant="outline" onClick={() => setIssued(null)}>إخفاء</Button>
+          </div>
         </div>
       )}
 
-      <input
-        type="text"
-        placeholder="ابحث بالاسم أو الإيميل أو ID..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
-      />
-
-      {loading ? (
-        <p>جاري تحميل المستخدمين...</p>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {filteredUsers.map((user) => (
-            <div
-              key={user.id}
-              style={{
-                border: '1px solid #ddd',
-                borderRadius: '10px',
-                padding: '14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-              }}
-            >
+      {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      <Input placeholder="ابحث بالاسم أو الإيميل" value={search} onChange={(e) => setSearch(e.target.value)} />
+      {users === null ? <p className="text-muted-foreground">جاري التحميل…</p> : (
+        <ul className="space-y-2">
+          {list.map((u) => (
+            <li key={u.id} className="space-y-2 rounded-2xl bg-card p-3">
               <div>
-                <div style={{ fontWeight: 'bold' }}>{user.name}</div>
-                <div style={{ fontSize: '13px', color: '#555' }} dir="ltr">
-                  {user.email || 'بدون إيميل'}
-                </div>
-                <div style={{ fontSize: '11px', color: '#888' }} dir="ltr">
-                  ID: {user.id}
-                </div>
+                <p className="font-bold">{u.name} <span className="text-xs font-normal text-primary">{ROLE[u.role] ?? u.role}</span></p>
+                <p className="break-all text-sm text-muted-foreground" dir="ltr">{u.email || 'بدون إيميل'}</p>
+                <p className="text-xs text-muted-foreground">آخر دخول: {u.last_sign_in ? new Date(u.last_sign_in).toLocaleString('ar-EG') : 'لسه ما دخلش'}</p>
               </div>
-
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input
-                  type="password"
-                  placeholder="كلمة السر الجديدة (6+ أحرف)"
-                  value={passwords[user.id] || ''}
-                  onChange={(e) => setPasswords((prev) => ({ ...prev, [user.id]: e.target.value }))}
-                  style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid #ccc' }}
-                  dir="ltr"
-                />
-                <button
-                  type="button"
-                  disabled={updatingId === user.id}
-                  onClick={() => handleUpdatePassword(user)}
-                  style={{
-                    padding: '8px 16px',
-                    backgroundColor: '#16a34a',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: updatingId === user.id ? 'not-allowed' : 'pointer',
-                    opacity: updatingId === user.id ? 0.6 : 1,
-                  }}
-                >
-                  {updatingId === user.id ? 'جاري...' : 'تحديث كلمة السر'}
-                </button>
-              </div>
-            </div>
+              <Button size="sm" variant="secondary" disabled={busyId === u.id} onClick={() => void reset(u)}>{busyId === u.id ? 'جاري…' : 'نسيت الباسورد — إنشاء باسورد جديد'}</Button>
+            </li>
           ))}
-
-          {filteredUsers.length === 0 && <p>لا يوجد مستخدمون مطابقون للبحث.</p>}
-        </div>
+          {users.length > 0 && list.length === 0 && <p className="text-muted-foreground">مفيش نتائج.</p>}
+        </ul>
       )}
     </div>
   );
