@@ -61,7 +61,7 @@ function translateAuthError(message: string): string {
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -69,18 +69,31 @@ function AuthPage() {
   const [sector, setSector] = useState<SectorKey>("sec_boys");
   const [grade, setGrade] = useState<Grade>("1st");
   const [busy, setBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
+      if (mode === "reset") {
+        const cleanEmail = email.trim();
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setResetSent(true);
+        toast.success("تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني");
+        return;
+      }
+
       if (mode === "in") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         navigate({ to: "/home", replace: true });
       } else {
+        const cleanEmail = email.trim();
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: cleanEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin + "/home",
@@ -103,7 +116,7 @@ function AuthPage() {
               {
                 id: userId,
                 full_name: name.trim(),
-                email: email.trim(),
+                email: cleanEmail,
                 phone: phone.trim() || null,
                 sector,
                 stage: grade,
@@ -127,8 +140,13 @@ function AuthPage() {
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center bg-hero px-5 py-10">
       <Brand compact />
       <p className="mb-8 mt-1 text-muted-foreground">
-        {mode === "in" ? "أهلاً بيك يا خادم 👋" : "حساب خادم جديد"}
+        {mode === "in"
+          ? "أهلاً بيك يا خادم 👋"
+          : mode === "up"
+            ? "حساب خادم جديد"
+            : "استعادة كلمة المرور"}
       </p>
+
       <form onSubmit={submit} className="space-y-4">
         {mode === "up" && (
           <>
@@ -186,6 +204,7 @@ function AuthPage() {
             </div>
           </>
         )}
+
         <div className="space-y-1.5">
           <Label htmlFor="e">البريد الإلكتروني</Label>
           <Input
@@ -195,32 +214,76 @@ function AuthPage() {
             required
             disabled={busy}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (resetSent) setResetSent(false);
+            }}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="pw">كلمة المرور</Label>
-          <Input
-            id="pw"
-            type="password"
-            dir="ltr"
-            required
-            minLength={6}
-            disabled={busy}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+
+        {mode !== "reset" && (
+          <div className="space-y-1.5">
+            <Label htmlFor="pw">كلمة المرور</Label>
+            <Input
+              id="pw"
+              type="password"
+              dir="ltr"
+              required
+              minLength={6}
+              disabled={busy}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        )}
+
+        {mode === "in" && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setResetSent(false);
+                setMode("reset");
+              }}
+              className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+            >
+              نسيت كلمة المرور؟
+            </button>
+          </div>
+        )}
+
+        {mode === "reset" && resetSent && (
+          <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-foreground">
+            تم إرسال رابط التغيير إلى <strong>{email.trim()}</strong>. راجع صندوق الوارد أو الرسائل غير المرغوب فيها (Spam) وافتح الرابط لتعيين كلمة مرور جديدة.
+          </p>
+        )}
+
         <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
-          {mode === "in" ? "دخول" : "إنشاء حساب"}
+          {mode === "in"
+            ? "دخول"
+            : mode === "up"
+              ? "إنشاء حساب"
+              : busy
+                ? "جاري الإرسال..."
+                : "إرسال رابط الاستعادة"}
         </Button>
       </form>
+
       <button
         type="button"
-        onClick={() => setMode((m) => (m === "in" ? "up" : "in"))}
+        disabled={busy}
+        onClick={() => {
+          setResetSent(false);
+          setMode((m) => (m === "reset" ? "in" : m === "in" ? "up" : "in"));
+        }}
         className="mt-6 text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
       >
-        {mode === "in" ? "معندكش حساب؟ أنشئ حساب جديد" : "عندك حساب بالفعل؟ سجل دخول"}
+        {mode === "reset"
+          ? "العودة إلى تسجيل الدخول"
+          : mode === "in"
+            ? "معندكش حساب؟ أنشئ حساب جديد"
+            : "عندك حساب بالفعل؟ سجل دخول"}
       </button>
     </div>
   );
