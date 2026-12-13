@@ -70,6 +70,12 @@ function AuthPage() {
   const [grade, setGrade] = useState<Grade>("1st");
   const [busy, setBusy] = useState(false);
 
+  async function forgot() {
+    if (!email.trim()) { toast.error("اكتب الإيميل الأول"); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+    if (error) toast.error(error.message); else toast.success("لو الإيميل مسجل هيوصلك لينك تغيير الباسورد");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -220,6 +226,12 @@ function AuthPage() {
           {mode === "in" ? "دخول" : "إنشاء حساب"}
         </Button>
       </form>
+
+      {mode === "in" && (
+        <button type="button" disabled={busy} onClick={() => void forgot()} className="mt-4 text-center text-sm text-primary">
+          نسيت الباسورد؟
+        </button>
+      )}
 
       <button
         type="button"
