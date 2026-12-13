@@ -11,6 +11,7 @@ import { ROLE_LABEL, canAssignRole, useMe, type Role } from "@/lib/queries";
 import { GRADES, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, canViewStaff, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { staffUpdate } from "@/lib/editing";
+import { ChangePassword } from "./ChangePassword";
 
 type Staff = {
   id: string;
@@ -351,6 +352,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
             </Button>
           </div>
         </form>
+        {account && <ChangePassword />}
       </DialogContent>
     </Dialog>
   );
