@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check } from "lucide-react";
+import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
@@ -22,8 +22,15 @@ interface FollowUpItem {
   lastAbsentDate?: string;
 }
 
+interface UndoState {
+  key: string;
+  previous: string | undefined;
+  name: string;
+}
+
 const MIN_CONSECUTIVE_ABSENCES = 2;
 const STORAGE_KEY = "sanad_followed_up_v1";
+const UNDO_DURATION_MS = 8000;
 
 function loadFollowedUpMap(): Record<string, string> {
   try {
@@ -52,18 +59,48 @@ function cleanGradeLabel(rawGrade: string, sectorLabel?: string): string {
     .trim();
 }
 
+// "غاب مرتين" / "غاب 3 مرات" / "غاب 12 مرة" (العدد جلسات مش أيام)
+function absencesLabel(n: number): string {
+  if (n === 2) return "غاب مرتين";
+  if (n >= 3 && n <= 10) return `غاب ${n} مرات`;
+  return `غاب ${n} مرة`;
+}
+
+function formatDate(value?: string): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
+}
+
 export function FollowUpCard() {
-  const { data: me } = useMe();
-  const { data: youth = [] } = useYouth();
-  const { data: servants = [] } = useQuery({
+  const { data: me, isLoading: meLoading } = useMe();
+  const { data: youth = [], isLoading: youthLoading } = useYouth();
+  const { data: servants = [], isLoading: servantsLoading } = useQuery({
     ...servantsQuery,
     enabled: !!me?.isAdmin,
   });
-  const { data: attendance, isLoading } = useFollowUpAttendance();
+  const {
+    data: attendance,
+    isLoading: attendanceLoading,
+    isError,
+  } = useFollowUpAttendance();
+
   const [expanded, setExpanded] = useState(false);
   const [followedUpMap, setFollowedUpMap] = useState<Record<string, string>>(() =>
     loadFollowedUpMap(),
   );
+  const [undo, setUndo] = useState<UndoState | null>(null);
+
+  // نخفي شريط التراجع تلقائياً بعد فترة
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), UNDO_DURATION_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  const isLoading =
+    meLoading || youthLoading || attendanceLoading || (!!me?.isAdmin && servantsLoading);
 
   function handleMarkFollowedUp(item: FollowUpItem) {
     const key = `${item.kind}:${item.id}`;
@@ -73,6 +110,20 @@ export function FollowUpCard() {
       saveFollowedUpMap(next);
       return next;
     });
+    setUndo({ key, previous: followedUpMap[key], name: item.name });
+  }
+
+  function handleUndo() {
+    if (!undo) return;
+    const { key, previous } = undo;
+    setFollowedUpMap((prev) => {
+      const next = { ...prev };
+      if (previous === undefined) delete next[key];
+      else next[key] = previous;
+      saveFollowedUpMap(next);
+      return next;
+    });
+    setUndo(null);
   }
 
   const items = useMemo<FollowUpItem[]>(() => {
@@ -92,12 +143,12 @@ export function FollowUpCard() {
       );
       const key = `youth:${y.id}`;
       const cycleToken = lastAbsentDate || "current";
-      const alreadyFollowedUpForThisAbsence = followedUpMap[key] === cycleToken;
+      const alreadyFollowedUp = followedUpMap[key] === cycleToken;
 
-      if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUpForThisAbsence) {
+      if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUp) {
         const sectorText = y.sector ? SECTOR_LABEL[y.sector as SectorKey] : undefined;
         const rawGrade = y.grade
-          ? gradeLabelForSector(y.grade as Grade, y.sector ?? me?.sector)
+          ? gradeLabelForSector(y.grade as Grade, y.sector ?? me.sector)
           : "";
         const gradeText = cleanGradeLabel(rawGrade, sectorText);
 
@@ -129,9 +180,9 @@ export function FollowUpCard() {
         );
         const key = `servant:${s.id}`;
         const cycleToken = lastAbsentDate || "current";
-        const alreadyFollowedUpForThisAbsence = followedUpMap[key] === cycleToken;
+        const alreadyFollowedUp = followedUpMap[key] === cycleToken;
 
-        if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUpForThisAbsence) {
+        if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUp) {
           result.push({
             id: s.id,
             name: s.full_name || "خادم",
@@ -145,8 +196,35 @@ export function FollowUpCard() {
       }
     }
 
-    return result.sort((a, b) => b.consecutiveAbsences - a.consecutiveAbsences);
+    // الأكتر غياباً أولاً، وعند التعادل الأحدث غياباً أولاً
+    return result.sort((a, b) => {
+      if (b.consecutiveAbsences !== a.consecutiveAbsences) {
+        return b.consecutiveAbsences - a.consecutiveAbsences;
+      }
+      return (b.lastAbsentDate ?? "").localeCompare(a.lastAbsentDate ?? "");
+    });
   }, [me, youth, servants, attendance, followedUpMap]);
+
+  const undoBar = undo ? (
+    <div
+      role="status"
+      className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-xs"
+    >
+      <span className="min-w-0 truncate text-foreground">
+        اتسجّل افتقاد <span className="font-bold">{undo.name}</span>
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={handleUndo}
+        className="h-7 shrink-0 gap-1 px-2 text-xs font-semibold text-success hover:bg-success/20 hover:text-success"
+      >
+        <Undo2 className="size-3.5" />
+        تراجع
+      </Button>
+    </div>
+  ) : null;
 
   if (isLoading) {
     return (
@@ -156,17 +234,40 @@ export function FollowUpCard() {
     );
   }
 
-  if (items.length === 0) {
+  // مهم: نمنع ظهور "مفيش حد محتاج افتقاد" لما التحميل يفشل
+  if (isError) {
     return (
-      <div className="card-surface flex items-center gap-3 rounded-2xl border border-primary/25 p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/15 text-success ring-1 ring-success/25">
-          <UserCheck className="size-5" />
+      <div
+        role="alert"
+        className="card-surface flex items-center gap-3 rounded-2xl border border-destructive/30 p-4"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-destructive/15 text-destructive ring-1 ring-destructive/25">
+          <AlertTriangle className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold text-foreground">الافتقاد والمتابعة</p>
+          <p className="font-bold text-foreground">تعذّر تحميل سجل الغياب</p>
           <p className="text-xs text-muted-foreground">
-            مفيش حد محتاج افتقاد حالياً (غياب يومين متتاليين أو أكتر).
+            قائمة الافتقاد مش ظاهرة دلوقتي. حدّث الصفحة وجرّب تاني.
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="space-y-2">
+        {undoBar}
+        <div className="card-surface flex items-center gap-3 rounded-2xl border border-primary/25 p-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/15 text-success ring-1 ring-success/25">
+            <UserCheck className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-foreground">الافتقاد والمتابعة</p>
+            <p className="text-xs text-muted-foreground">
+              مفيش حد محتاج افتقاد حالياً (غياب مرتين متتاليتين أو أكتر).
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -184,7 +285,7 @@ export function FollowUpCard() {
           <div>
             <h2 className="font-bold text-foreground">محتاجين افتقاد ومتابعة</h2>
             <p className="text-xs text-muted-foreground">
-              غياب يومين متتاليين أو أكتر ({items.length})
+              غياب مرتين متتاليتين أو أكتر ({items.length})
             </p>
           </div>
         </div>
@@ -210,6 +311,8 @@ export function FollowUpCard() {
         )}
       </div>
 
+      {undoBar}
+
       <ul className="space-y-2">
         {visibleItems.map((person) => (
           <li
@@ -232,7 +335,7 @@ export function FollowUpCard() {
                 {person.kind === "servant" ? "خادم" : "مخدوم"}
                 {person.gradeLabel ? ` • ${person.gradeLabel}` : ""}
                 {person.sectorLabel ? ` ${person.sectorLabel}` : ""}
-                {person.lastAbsentDate ? ` • ${person.lastAbsentDate}` : ""}
+                {person.lastAbsentDate ? ` • آخر غياب ${formatDate(person.lastAbsentDate)}` : ""}
               </p>
             </div>
 
@@ -258,8 +361,8 @@ export function FollowUpCard() {
                 تم الافتقاد
               </Button>
 
-              <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold tabular-nums text-destructive ring-1 ring-destructive/25">
-                {person.consecutiveAbsences} أيام
+              <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold text-destructive ring-1 ring-destructive/25">
+                {absencesLabel(person.consecutiveAbsences)}
               </span>
             </div>
           </li>
