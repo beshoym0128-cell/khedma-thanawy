@@ -131,7 +131,7 @@ export function FollowUpCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-card p-4">
+      <div className="card-surface rounded-2xl border border-primary/25 p-4">
         <p className="text-sm text-muted-foreground">جاري فحص سجل المتابعة والافتقاد...</p>
       </div>
     );
@@ -139,12 +139,12 @@ export function FollowUpCard() {
 
   if (items.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-card p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/15 text-success">
+      <div className="card-surface flex items-center gap-3 rounded-2xl border border-primary/25 p-4">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/15 text-success ring-1 ring-success/25">
           <UserCheck className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">الافتقاد والمتابعة</p>
+          <p className="font-bold text-foreground">الافتقاد والمتابعة</p>
           <p className="text-xs text-muted-foreground">
             مفيش حد محتاج افتقاد حالياً (غياب يومين متتاليين أو أكتر).
           </p>
@@ -156,14 +156,14 @@ export function FollowUpCard() {
   const visibleItems = expanded ? items : items.slice(0, 3);
 
   return (
-    <div className="space-y-3 rounded-2xl bg-card p-4">
+    <div className="card-surface border-cyan-glow space-y-3 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-destructive/15 text-destructive">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-destructive/15 text-destructive ring-1 ring-destructive/25">
             <AlertTriangle className="size-5" />
           </span>
           <div>
-            <h2 className="font-bold">محتاجين افتقاد ومتابعة</h2>
+            <h2 className="font-bold text-foreground">محتاجين افتقاد ومتابعة</h2>
             <p className="text-xs text-muted-foreground">
               غياب يومين متتاليين أو أكتر ({items.length})
             </p>
@@ -176,7 +176,7 @@ export function FollowUpCard() {
             variant="ghost"
             size="sm"
             onClick={() => setExpanded((prev) => !prev)}
-            className="gap-1 text-xs"
+            className="gap-1 text-xs text-accent hover:bg-secondary/70 hover:text-foreground"
           >
             {expanded ? (
               <>
@@ -195,19 +195,19 @@ export function FollowUpCard() {
         {visibleItems.map((person) => (
           <li
             key={`${person.kind}-${person.id}`}
-            className="flex items-center justify-between gap-2 rounded-xl bg-background/60 px-3 py-2.5"
+            className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
           >
             <div className="min-w-0 flex-1">
               {person.kind === "youth" ? (
                 <Link
                   to="/youth/$id"
                   params={{ id: person.id }}
-                  className="block truncate font-bold hover:underline"
+                  className="block truncate font-bold text-foreground hover:text-accent hover:underline"
                 >
                   {person.name}
                 </Link>
               ) : (
-                <p className="truncate font-bold">{person.name}</p>
+                <p className="truncate font-bold text-foreground">{person.name}</p>
               )}
               <p className="text-xs text-muted-foreground">
                 {person.kind === "servant" ? "خادم" : "مخدوم"}
@@ -221,7 +221,7 @@ export function FollowUpCard() {
                 <a
                   href={`tel:${person.phone}`}
                   aria-label={`اتصال بـ ${person.name}`}
-                  className="grid size-8 place-items-center rounded-lg bg-card text-foreground hover:bg-muted"
+                  className="grid size-8 place-items-center rounded-lg bg-primary/15 text-accent ring-1 ring-primary/25 transition hover:bg-primary/25"
                 >
                   <Phone className="size-4" />
                 </a>
@@ -232,13 +232,13 @@ export function FollowUpCard() {
                 variant="outline"
                 size="sm"
                 onClick={() => handleMarkFollowedUp(person)}
-                className="h-8 gap-1 rounded-lg px-2.5 text-xs font-semibold text-success hover:bg-success/10 hover:text-success"
+                className="h-8 gap-1 rounded-lg border-success/30 bg-success/10 px-2.5 text-xs font-semibold text-success hover:bg-success/20 hover:text-success"
               >
                 <Check className="size-3.5" />
                 تم الافتقاد
               </Button>
 
-              <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold tabular-nums text-destructive">
+              <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold tabular-nums text-destructive ring-1 ring-destructive/25">
                 {person.consecutiveAbsences} أيام
               </span>
             </div>
