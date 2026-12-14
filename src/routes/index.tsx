@@ -24,12 +24,12 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-8 px-6 py-8">
+    <div className="bg-hero mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-8 px-6 py-8">
       <Brand />
       <p className="text-center text-sm text-muted-foreground">
         إعدادي أولاد وبنات • ثانوي أولاد وبنات
       </p>
-      <Button asChild variant="hero" size="lg" className="h-14 w-full text-lg">
+      <Button asChild variant="hero" size="lg" className="shadow-glow h-14 w-full text-lg">
         <Link to="/home">ادخل على الخدمة</Link>
       </Button>
     </div>
