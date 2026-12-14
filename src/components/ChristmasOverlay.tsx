@@ -342,3 +342,11 @@ export const ChristmasOverlay: React.FC = () => {
               d="M37 45 C42 18, 77 16, 88 38 L78 45 C72 31, 48 31, 42 45 Z"
               fill="url(#santaSuit3D)"
             />
+            <rect x="35" y="40.5" width="50" height="8.5" rx="4.25" fill="url(#santaFur3D)" />
+            <circle cx="89" cy="40" r="7" fill="url(#santaFur3D)" />
+          </g>
+        </svg>
+      </div>
+    </>
+  );
+};
