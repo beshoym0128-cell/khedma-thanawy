@@ -40,7 +40,7 @@ const OVERLAY_CSS = [
   "@keyframes sanadHeroStarPulse { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; } 50% { transform: scale(1.1) rotate(5deg); opacity: 1; } }",
   ".sanad-hero-star { position: fixed; top: 18px; right: 132px; z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
   "@media (min-width: 640px) { .sanad-hero-star { right: 164px; } }",
-  ".sanad-snowman-wrap { position: fixed; bottom: 90px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSnowmanBounce 2.8s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }",
+  ".sanad-snowman-wrap { position: fixed; bottom: 145px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSnowmanBounce 2.8s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }",
   ".sanad-santa-wrap { position: fixed; bottom: 90px; right: 16px; z-index: 9999; pointer-events: none; animation: sanadSantaBob 3.1s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)); user-select: none; }",
   ".sanad-wave-arm { transform-origin: 88px 86px; animation: sanadArmWave 1.6s ease-in-out infinite; }",
   ".sanad-santa-wave-arm { transform-origin: 34px 84px; animation: sanadSantaWave 1.7s ease-in-out infinite; }",
@@ -89,27 +89,4 @@ function SnowFlakeIcon({ size }: { size: number }) {
         <line x1="7.7" y1="18" x2="56.3" y2="46" />
         <line x1="56.3" y1="18" x2="7.7" y2="46" />
         <path d="M24 12 L32 20 L40 12" />
-        <path d="M24 52 L32 44 L40 52" />
-        <path d="M50 13 L46.5 23.5 L55.5 27" />
-        <path d="M14 51 L17.5 40.5 L8.5 37" />
-        <path d="M8.5 27 L17.5 23.5 L14 13" />
-        <path d="M55.5 37 L46.5 40.5 L50 51" />
-      </g>
-      <circle cx="32" cy="32" r="4.5" fill="#FFFFFF" />
-    </svg>
-  );
-}
-
-export const ChristmasOverlay: React.FC = () => {
-  const [active, setActive] = useState<boolean>(() => isChristmasSeason());
-  const [tick, setTick] = useState<number>(0);
-
-  useEffect(() => {
-    setActive(isChristmasSeason());
-    const seasonTimer = setInterval(() => {
-      setActive(isChristmasSeason());
-    }, 60 * 60 * 1000);
-
-    const frameTimer = setInterval(() => {
-      setTick((t) => (t + 1) % 100000);
-    },
+        <path d
