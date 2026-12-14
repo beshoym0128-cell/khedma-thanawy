@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { Cake, MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMe, useYouth, type YouthRow } from "@/lib/queries";
 import { todayISO, waNumber } from "@/lib/attendance";
@@ -35,14 +35,31 @@ export function useBirthdayNotification() {
     const t = alerts.filter((a) => a.when === "today").map((a) => a.y.full_name);
     const m = alerts.filter((a) => a.when === "tomorrow").map((a) => a.y.full_name);
     const w = alerts.filter((a) => a.when === "week").map((a) => a.y.full_name);
-    const body = [t.length ? `النهارده: ${t.join("، ")}` : "", m.length ? `بكرة: ${m.join("، ")}` : "", w.length ? `هذا الأسبوع: ${w.join("، ")}` : ""].filter(Boolean).join("\n");
-    try { new Notification("🎂 أعياد ميلاد قريبة", { body, icon: "/icon-192.png", lang: "ar", dir: "rtl" }); } catch { /* ignore */ }
+    const body = [
+      t.length ? `النهارده: ${t.join("، ")}` : "",
+      m.length ? `بكرة: ${m.join("، ")}` : "",
+      w.length ? `هذا الأسبوع: ${w.join("، ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      new Notification("🎂 أعياد ميلاد قريبة", { body, icon: "/icon-192.png", lang: "ar", dir: "rtl" });
+    } catch {
+      /* ignore */
+    }
   }, [me, alerts.length]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function WhenBadge({ when }: { when: BirthdayWhen }) {
   return (
-    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-black", when === "today" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground")}>
+    <span
+      className={cn(
+        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-black",
+        when === "today"
+          ? "btn-cyan-gradient text-primary-foreground"
+          : "bg-accent/20 text-accent ring-1 ring-accent/40",
+      )}
+    >
       {when === "today" ? "اليوم" : when === "tomorrow" ? "غداً" : "هذا الأسبوع"}
     </span>
   );
@@ -51,15 +68,26 @@ export function WhenBadge({ when }: { when: BirthdayWhen }) {
 export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: BirthdayWhen | null; showGroup: boolean }) {
   const phone = y.phone || y.parent_phone;
   return (
-    <li className={cn("rounded-2xl bg-card p-3", when && "ring-2 ring-accent/50")}>
+    <li
+      className={cn(
+        "card-surface rounded-2xl border p-3 transition",
+        when ? "border-cyan-glow" : "border-primary/25 hover:border-primary/45",
+      )}
+    >
       <div className="flex items-start gap-3">
         <YouthAvatar youth={y} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Link to="/youth/$id" params={{ id: y.id }} className="truncate font-bold">{y.full_name}</Link>
+            <Link
+              to="/youth/$id"
+              params={{ id: y.id }}
+              className="truncate font-bold text-foreground transition hover:text-accent hover:underline"
+            >
+              {y.full_name}
+            </Link>
             {when && <WhenBadge when={when} />}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {y.birth_date ? formatBirthday(y.birth_date) : "غير مسجل"} • {gradeLabelForSector(y.grade, y.sector)}
             {showGroup && y.sector ? ` • ${SECTOR_LABEL[y.sector]}` : ""}
             {showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
@@ -68,10 +96,25 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
       </div>
       {phone && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button asChild variant="whatsapp" size="sm">
-            <a href={`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(greeting(y.full_name))}`} target="_blank" rel="noreferrer"><MessageCircle className="size-4" /> تهنئة واتساب</a>
+          <Button asChild variant="whatsapp" size="sm" className="shadow-sm">
+            <a
+              href={`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(greeting(y.full_name))}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle className="size-4" /> تهنئة واتساب
+            </a>
           </Button>
-          <Button asChild variant="secondary" size="sm"><a href={`tel:${phone}`}><Phone className="size-4" /> اتصال</a></Button>
+          <Button
+            asChild
+            variant="secondary"
+            size="sm"
+            className="border border-primary/30 bg-background/70 text-foreground hover:border-accent/50 hover:bg-secondary/80 hover:text-accent"
+          >
+            <a href={`tel:${phone}`}>
+              <Phone className="size-4 text-accent" /> اتصال
+            </a>
+          </Button>
         </div>
       )}
     </li>
@@ -79,5 +122,7 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
 }
 
 export function upcomingSorted(youth: YouthRow[]) {
-  return youth.filter((y) => y.birth_date).sort((a, b) => daysUntilBirthday(a.birth_date ?? "") - daysUntilBirthday(b.birth_date ?? ""));
+  return youth
+    .filter((y) => y.birth_date)
+    .sort((a, b) => daysUntilBirthday(a.birth_date ?? "") - daysUntilBirthday(b.birth_date ?? ""));
 }
