@@ -37,9 +37,8 @@ const OVERLAY_CSS = [
   "@keyframes sanadArmWave { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(-24deg); } 70% { transform: rotate(12deg); } }",
   "@keyframes sanadSantaWave { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(22deg); } 70% { transform: rotate(-10deg); } }",
   "@keyframes sanadHeadNod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }",
-  "@keyframes sanadHeroStarPulse { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; } 50% { transform: scale(1.1) rotate(5deg); opacity: 1; } }",
-  ".sanad-hero-star { position: fixed; top: 18px; right: 86px; z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
-  "@media (min-width: 640px) { .sanad-hero-star { right: 106px; } }",
+  "@keyframes sanadHeroStarPulse { 0%, 100% { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 0.95; } 50% { transform: translateX(-50%) scale(1.1) rotate(5deg); opacity: 1; } }",
+  ".sanad-hero-star { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
   ".sanad-snowman-wrap { position: fixed; bottom: 90px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSnowmanBounce 2.8s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }",
   ".sanad-santa-wrap { position: fixed; bottom: 90px; right: 16px; z-index: 9999; pointer-events: none; animation: sanadSantaBob 3.1s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)); user-select: none; }",
   ".sanad-wave-arm { transform-origin: 88px 86px; animation: sanadArmWave 1.6s ease-in-out infinite; }",
@@ -307,46 +306,4 @@ export const ChristmasOverlay: React.FC = () => {
           <circle cx="60" cy="124" r="3.2" fill="url(#santaFur3D)" />
 
           {/* الرأس واللحية والطاقية المجسّمة */}
-          <g className="sanad-head-group">
-            <circle cx="60" cy="58" r="20.5" fill="url(#santaSkin3D)" />
-
-            {/* اللحية البيضاء المجسّمة */}
-            <path
-              d="M37 60 C35 84, 85 84, 83 60 C76 67, 44 67, 37 60 Z"
-              fill="url(#santaFur3D)"
-              stroke="#E2E8F0"
-              strokeWidth="1.2"
-            />
-
-            {/* العيون والأنف والخدود */}
-            <circle cx="52" cy="53" r="2.6" fill="#0F172A" />
-            <circle cx="68" cy="53" r="2.6" fill="#0F172A" />
-            <circle cx="52.9" cy="52.1" r="0.9" fill="#FFFFFF" />
-            <circle cx="68.9" cy="52.1" r="0.9" fill="#FFFFFF" />
-            <circle cx="60" cy="58" r="4.2" fill="#F87171" />
-            <circle cx="58.8" cy="56.8" r="1.3" fill="#FECACA" />
-            <ellipse cx="45" cy="59" rx="3.4" ry="1.9" fill="#FB7185" fillOpacity="0.55" />
-            <ellipse cx="75" cy="59" rx="3.4" ry="1.9" fill="#FB7185" fillOpacity="0.55" />
-
-            {/* الشارب */}
-            <path
-              d="M48.5 64 Q54 60.5 60 64 Q66 60.5 71.5 64"
-              stroke="url(#santaFur3D)"
-              strokeWidth="4.4"
-              strokeLinecap="round"
-              fill="none"
-            />
-
-            {/* الطاقية الحمراء المجسّمة والفرو */}
-            <path
-              d="M37 45 C42 18, 77 16, 88 38 L78 45 C72 31, 48 31, 42 45 Z"
-              fill="url(#santaSuit3D)"
-            />
-            <rect x="35" y="40.5" width="50" height="8.5" rx="4.25" fill="url(#santaFur3D)" />
-            <circle cx="89" cy="40" r="7" fill="url(#santaFur3D)" />
-          </g>
-        </svg>
-      </div>
-    </>
-  );
-};
+          <g className="sanad-head-
