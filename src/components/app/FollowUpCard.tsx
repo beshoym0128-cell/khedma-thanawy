@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
-import { canViewYouth, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
+import { type Grade } from "@/lib/attendance";
 import {
   calculateConsecutiveAbsences,
   useFollowUpAttendance,
@@ -15,6 +16,7 @@ interface FollowUpItem {
   name: string;
   phone: string | null;
   kind: "youth" | "servant";
+  gradeLabel?: string;
   sectorLabel?: string;
   consecutiveAbsences: number;
   lastAbsentDate?: string;
@@ -38,6 +40,16 @@ function saveFollowedUpMap(map: Record<string, string>) {
   } catch {
     // تجاهل أخطاء التخزين المحلي
   }
+}
+
+function cleanGradeLabel(rawGrade: string, sectorLabel?: string): string {
+  if (!rawGrade) return "";
+  if (!sectorLabel) return rawGrade.trim();
+  return rawGrade
+    .replace(sectorLabel, "")
+    .replace(/[•\-–|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function FollowUpCard() {
@@ -83,12 +95,19 @@ export function FollowUpCard() {
       const alreadyFollowedUpForThisAbsence = followedUpMap[key] === cycleToken;
 
       if (consecutiveAbsences >= MIN_CONSECUTIVE_ABSENCES && !alreadyFollowedUpForThisAbsence) {
+        const sectorText = y.sector ? SECTOR_LABEL[y.sector as SectorKey] : undefined;
+        const rawGrade = y.grade
+          ? gradeLabelForSector(y.grade as Grade, y.sector ?? me?.sector)
+          : "";
+        const gradeText = cleanGradeLabel(rawGrade, sectorText);
+
         result.push({
           id: y.id,
           name: y.full_name,
           phone: y.phone,
           kind: "youth",
-          sectorLabel: y.sector ? SECTOR_LABEL[y.sector as SectorKey] : undefined,
+          gradeLabel: gradeText || undefined,
+          sectorLabel: sectorText,
           consecutiveAbsences,
           lastAbsentDate,
         });
@@ -209,10 +228,11 @@ export function FollowUpCard() {
               ) : (
                 <p className="truncate font-bold text-foreground">{person.name}</p>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {person.kind === "servant" ? "خادم" : "مخدوم"}
-                {person.sectorLabel ? ` • ${person.sectorLabel}` : ""}
-                {person.lastAbsentDate ? ` • آخر غياب: ${person.lastAbsentDate}` : ""}
+                {person.gradeLabel ? ` • ${person.gradeLabel}` : ""}
+                {person.sectorLabel ? ` ${person.sectorLabel}` : ""}
+                {person.lastAbsentDate ? ` • ${person.lastAbsentDate}` : ""}
               </p>
             </div>
 
