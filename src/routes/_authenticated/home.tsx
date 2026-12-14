@@ -89,14 +89,22 @@ function HomePage() {
   return (
     <div className="space-y-5">
       <Brand compact />
-      <header className="flex items-start justify-between">
+      <header className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">{subtitle}</p>
-          <h1 className="break-words text-2xl font-black">أهلاً {me?.full_name || "بيك"} ✨</h1>
+          <h1 className="break-words text-2xl font-black text-foreground">
+            أهلاً {me?.full_name || "بيك"} ✨
+          </h1>
         </div>
-        <div className="flex shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
           {me && <EditStaff staff={me} account />}
-          <Button variant="ghost" size="icon" onClick={signOut} aria-label="خروج">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={signOut}
+            aria-label="خروج"
+            className="text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+          >
             <LogOut className="size-5" />
           </Button>
         </div>
@@ -110,7 +118,7 @@ function HomePage() {
           icon={Users}
           label={me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin ? "مخدومي خدمتي" : "مجموعتي"}
           value={mine.length}
-          tone="text-foreground"
+          tone="text-accent"
           active={selectedGroup === "all"}
           onClick={() => toggleGroup("all")}
         />
@@ -135,14 +143,14 @@ function HomePage() {
       </div>
 
       {selectedGroup && session && (
-        <section className="space-y-3 rounded-2xl border border-border/60 bg-card p-4">
+        <section className="card-surface border-cyan-glow animate-pop space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold">{activeTitle}</h2>
+            <h2 className="text-base font-bold text-foreground">{activeTitle}</h2>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8"
+              className="size-8 text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
               onClick={() => setSelectedGroup(null)}
               aria-label="إغلاق القائمة"
             >
@@ -165,14 +173,16 @@ function HomePage() {
                 return (
                   <li
                     key={person.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-background/70 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
                   >
                     <Link
                       to="/youth/$id"
                       params={{ id: person.id }}
                       className="min-w-0 flex-1"
                     >
-                      <p className="truncate font-bold hover:underline">{person.full_name}</p>
+                      <p className="truncate font-bold text-foreground hover:text-accent hover:underline">
+                        {person.full_name}
+                      </p>
                       {gradeLabel && (
                         <p className="text-xs text-muted-foreground">{gradeLabel}</p>
                       )}
@@ -181,7 +191,7 @@ function HomePage() {
                     {phone && (
                       <a
                         href={`tel:${phone}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent/25"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary/15 px-2.5 py-1.5 text-xs font-medium text-accent ring-1 ring-primary/25 transition hover:bg-primary/25"
                         dir="ltr"
                       >
                         <Phone className="size-3.5" />
@@ -196,25 +206,28 @@ function HomePage() {
         </section>
       )}
 
-      <Button asChild variant="hero" size="lg" className="h-16 w-full text-lg">
+      <Button asChild variant="hero" size="lg" className="shadow-glow h-16 w-full text-lg">
         <Link to="/scan">
           <QrCode className="size-6" /> ابدأ مسح الحضور
         </Link>
       </Button>
 
       {me?.isAdmin && (
-        <Link to="/manage" className="flex items-center gap-3 rounded-2xl bg-card p-4">
-          <span className="grid size-11 place-items-center rounded-xl bg-accent/15 text-accent">
+        <Link
+          to="/manage"
+          className="card-surface flex items-center gap-3 rounded-2xl p-4 transition hover:border-cyan-glow"
+        >
+          <span className="grid size-11 place-items-center rounded-xl bg-primary/15 text-accent ring-1 ring-primary/25">
             <Settings2 className="size-5" />
           </span>
           <div className="flex-1">
-            <p className="font-bold">إدارة الخدمة</p>
+            <p className="font-bold text-foreground">إدارة الخدمة</p>
             <p className="text-sm text-muted-foreground">المخدومين، الخدام، والاستيراد</p>
           </div>
         </Link>
       )}
       {!me?.isAdmin && mine.length === 0 && (
-        <p className="rounded-2xl bg-card p-4 text-sm text-muted-foreground">
+        <p className="card-surface rounded-2xl p-4 text-sm text-muted-foreground">
           لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.
         </p>
       )}
@@ -244,9 +257,11 @@ function Stat({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-2xl bg-card p-3 text-right transition ${
-        active ? "ring-2 ring-primary" : "hover:bg-card/80"
-      } ${disabled ? "cursor-default opacity-70" : "cursor-pointer"}`}
+      className={`card-surface rounded-2xl p-3 text-right transition ${
+        active
+          ? "border-cyan-glow ring-2 ring-primary/70"
+          : "hover:border-primary/40 active:scale-[0.98]"
+      } ${disabled ? "cursor-default opacity-65" : "cursor-pointer"}`}
     >
       <Icon className={`size-5 ${tone}`} />
       <p className={`mt-2 text-2xl font-black tabular-nums ${tone}`}>{value}</p>
