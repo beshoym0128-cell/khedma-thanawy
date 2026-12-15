@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { createFileRoute } from "@tanstack/react-router";
+import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
 import { BirthdayCard } from "@/components/app/BirthdayCard";
-import { BirthdayRow, upcomingSorted, useVisibleYouth } from "@/components/app/BirthdayList";
+import {
+  BirthdayRow,
+  upcomingSorted,
+  useBirthdayAlerts,
+  type BirthdayPerson,
+} from "@/components/app/BirthdayList";
 import { birthdayWhen } from "@/lib/birthdays";
 import { SECTORS, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
 import { Button } from "@/components/ui/button";
@@ -12,9 +17,9 @@ export const Route = createFileRoute("/_authenticated/birthdays")({
   head: () => ({
     meta: [
       { title: "أعياد الميلاد — خدمة إعدادي وثانوي" },
-      { name: "description", content: "أعياد ميلاد المخدومين خلال الأسبوع من السبت إلى الجمعة" },
+      { name: "description", content: "أعياد ميلاد المخدومين والخدام خلال الأسبوع من السبت إلى الجمعة" },
       { property: "og:title", content: "أعياد الميلاد — خدمة إعدادي وثانوي" },
-      { property: "og:description", content: "أعياد ميلاد المخدومين خلال الأسبوع من السبت إلى الجمعة" },
+      { property: "og:description", content: "أعياد ميلاد المخدومين والخدام خلال الأسبوع من السبت إلى الجمعة" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -23,21 +28,24 @@ export const Route = createFileRoute("/_authenticated/birthdays")({
 });
 
 function BirthdaysPage() {
-  const { me, youth } = useVisibleYouth();
+  const { me, people } = useBirthdayAlerts();
   const [q, setQ] = useState("");
   const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
 
   const hasFullAccess = !!me?.hasFullAccess;
   const showGroup = hasFullAccess || !!me?.isAdmin;
 
-  const filteredYouth = youth.filter(
-    (y) => !hasFullAccess || sectorFilter === "all" || y.sector === sectorFilter,
+  const filteredPeople = people.filter(
+    (p) => !hasFullAccess || sectorFilter === "all" || p.sector === sectorFilter,
   );
 
-  const list = upcomingSorted(filteredYouth)
-    .filter((y) => !birthdayWhen(y.birth_date))
-    .filter((y) => matchesSearch(q, y.full_name, y.phone));
-  const missing = filteredYouth.filter((y) => !y.birth_date).length;
+  const list: BirthdayPerson[] = (
+    upcomingSorted(filteredPeople as never) as unknown as BirthdayPerson[]
+  )
+    .filter((p) => !birthdayWhen(p.birth_date))
+    .filter((p) => matchesSearch(q, p.full_name, p.phone));
+
+  const missing = filteredPeople.filter((p) => !p.birth_date).length;
 
   return (
     <div className="space-y-4">
@@ -60,20 +68,26 @@ function BirthdaysPage() {
         </div>
       )}
       <SearchBox value={q} onChange={setQ} />
-      <BirthdayCard query={q} />
+      <BirthdayCard />
       <h2 className="font-bold">القادمة</h2>
       {list.length === 0 ? (
         <p className="text-sm text-muted-foreground">مفيش تواريخ ميلاد متسجلة.</p>
       ) : (
         <ul className="space-y-2">
-          {list.map((y) => (
-            <BirthdayRow key={y.id} y={y} when={null} showGroup={showGroup} />
+          {list.map((p) => (
+            <BirthdayRow
+              key={`${p.kind}-${p.id}`}
+              y={p}
+              when={null}
+              showGroup={showGroup}
+              viewerRole={me?.role}
+            />
           ))}
         </ul>
       )}
       {missing > 0 && (
         <p className="text-xs text-muted-foreground">
-          {missing} مخدوم من غير تاريخ ميلاد — ضيفه من ملف المخدوم.
+          {missing} من غير تاريخ ميلاد — أضفه من ملف المخدوم أو تعديل بيانات الخادم.
         </p>
       )}
     </div>
