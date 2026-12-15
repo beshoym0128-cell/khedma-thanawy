@@ -73,6 +73,7 @@ export function canViewStaff(
         isAdmin?: boolean;
         sector?: SectorKey | null;
         stage?: string | null;
+        assigned_grade?: string | null;
       }
     | null
     | undefined,
@@ -80,6 +81,7 @@ export function canViewStaff(
     id: string;
     sector?: SectorKey | null;
     stage?: string | null;
+    assigned_grade?: string | null;
     role?: string;
   },
 ): boolean {
@@ -88,7 +90,16 @@ export function canViewStaff(
   if (!me.isAdmin) return staff.id === me.id;
   if (staff.role === 'developer' || staff.role === 'sector_lead') return false;
   if (me.sector && staff.sector && staff.sector !== me.sector) return false;
-  if (me.stage && me.stage !== 'all' && staff.stage && staff.stage !== 'all' && staff.stage !== me.stage) {
+
+  const myStage = me.stage && me.stage !== 'all' ? me.stage : null;
+  const staffStage =
+    staff.stage && staff.stage !== 'all'
+      ? staff.stage
+      : staff.assigned_grade && staff.assigned_grade !== 'all'
+        ? staff.assigned_grade
+        : null;
+
+  if (myStage && staffStage && staffStage !== myStage) {
     return false;
   }
   return true;
