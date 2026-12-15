@@ -46,8 +46,8 @@ function CareChatBadgeIcon() {
       className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan-500/15 ring-1 ring-cyan-400/35"
     >
       <svg
-        viewBox="0 0 48 48"
-        className="size-8 overflow-visible"
+        viewBox="6 6 36 36"
+        className="size-10 overflow-visible"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
