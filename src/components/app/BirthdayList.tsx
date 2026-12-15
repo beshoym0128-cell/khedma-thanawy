@@ -1,13 +1,56 @@
 import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useMe, useYouth, type YouthRow } from "@/lib/queries";
+import { servantsQuery, useMe, useYouth, type Role, type YouthRow } from "@/lib/queries";
 import { todayISO, waNumber } from "@/lib/attendance";
-import { birthdayWhen, daysUntilBirthday, formatBirthday, greeting, type BirthdayWhen } from "@/lib/birthdays";
-import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
+import {
+  birthdayWhen,
+  daysUntilBirthday,
+  formatBirthday,
+  formatBirthDateShortOrFull,
+  greeting,
+  type BirthdayWhen,
+} from "@/lib/birthdays";
+import {
+  canViewStaff,
+  canViewYouth,
+  gradeLabelForSector,
+  SECTOR_LABEL,
+  type SectorKey,
+} from "@/lib/ministry";
 import { YouthAvatar } from "./YouthAvatar";
 import { cn } from "@/lib/utils";
+
+export type BirthdayPerson = {
+  id: string;
+  kind: "youth" | "staff";
+  full_name: string;
+  phone: string | null;
+  parent_phone?: string | null;
+  birth_date: string | null;
+  grade?: YouthRow["grade"];
+  sector?: SectorKey | null;
+  servant_name?: string | null;
+  role_label?: string | null;
+  photo_path?: string | null;
+};
+
+function mapYouthToPerson(y: YouthRow): BirthdayPerson {
+  return {
+    id: y.id,
+    kind: "youth",
+    full_name: y.full_name,
+    phone: y.phone,
+    parent_phone: y.parent_phone,
+    birth_date: y.birth_date,
+    grade: y.grade,
+    sector: y.sector ?? null,
+    servant_name: y.servant?.full_name ?? "بدون خادم",
+    photo_path: y.photo_path ?? null,
+  };
+}
 
 export function useVisibleYouth() {
   const { data: me } = useMe();
@@ -17,11 +60,32 @@ export function useVisibleYouth() {
 
 export function useBirthdayAlerts() {
   const { me, youth } = useVisibleYouth();
-  const alerts = youth
-    .map((y) => ({ y, when: birthdayWhen(y.birth_date) }))
-    .filter((a): a is { y: YouthRow; when: BirthdayWhen } => a.when !== null)
+  const { data: allServants = [] } = useQuery({ ...servantsQuery, enabled: !!me });
+
+  const visibleStaff: BirthdayPerson[] = allServants
+    .filter((s) => canViewStaff(me, s))
+    .map((s) => {
+      const rec = s as Record<string, unknown>;
+      return {
+        id: s.id,
+        kind: "staff" as const,
+        full_name: s.full_name,
+        phone: s.phone ?? null,
+        birth_date: (rec["birth_date"] as string | null | undefined) ?? null,
+        sector: s.sector ?? null,
+        servant_name: "خادم",
+        photo_path: (rec["photo_path"] as string | null | undefined) ?? null,
+      };
+    });
+
+  const people: BirthdayPerson[] = [...youth.map(mapYouthToPerson), ...visibleStaff];
+
+  const alerts = people
+    .map((p) => ({ p, y: p, when: birthdayWhen(p.birth_date) }))
+    .filter((a): a is { p: BirthdayPerson; y: BirthdayPerson; when: BirthdayWhen } => a.when !== null)
     .sort((a, b) => (a.when === b.when ? 0 : a.when === "today" ? -1 : 1));
-  return { me, youth, alerts };
+
+  return { me, youth, people, alerts };
 }
 
 /** One browser notification per user per day when there are today/tomorrow birthdays. */
@@ -32,9 +96,9 @@ export function useBirthdayNotification() {
     const key = `bday-notified:${me.id}:${todayISO()}`;
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");
-    const t = alerts.filter((a) => a.when === "today").map((a) => a.y.full_name);
-    const m = alerts.filter((a) => a.when === "tomorrow").map((a) => a.y.full_name);
-    const w = alerts.filter((a) => a.when === "week").map((a) => a.y.full_name);
+    const t = alerts.filter((a) => a.when === "today").map((a) => a.p.full_name);
+    const m = alerts.filter((a) => a.when === "tomorrow").map((a) => a.p.full_name);
+    const w = alerts.filter((a) => a.when === "week").map((a) => a.p.full_name);
     const body = [
       t.length ? `النهارده: ${t.join("، ")}` : "",
       m.length ? `بكرة: ${m.join("، ")}` : "",
@@ -65,8 +129,25 @@ export function WhenBadge({ when }: { when: BirthdayWhen }) {
   );
 }
 
-export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: BirthdayWhen | null; showGroup: boolean }) {
-  const phone = y.phone || y.parent_phone;
+export function BirthdayRow({
+  y,
+  when,
+  showGroup,
+  viewerRole,
+}: {
+  y: YouthRow | BirthdayPerson;
+  when: BirthdayWhen | null;
+  showGroup: boolean;
+  viewerRole?: Role | string | null;
+}) {
+  const { data: me } = useMe();
+  const effectiveRole = viewerRole ?? me?.role;
+  const person: BirthdayPerson = "kind" in y ? y : mapYouthToPerson(y);
+  const phone = person.phone || person.parent_phone;
+  const birthShortOrFull = person.birth_date
+    ? formatBirthDateShortOrFull(person.birth_date, effectiveRole)
+    : "";
+
   return (
     <li
       className={cn(
@@ -75,22 +156,31 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
       )}
     >
       <div className="flex items-start gap-3">
-        <YouthAvatar youth={y} />
+        <YouthAvatar youth={person as unknown as YouthRow} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Link
-              to="/youth/$id"
-              params={{ id: y.id }}
-              className="truncate font-bold text-foreground transition hover:text-accent hover:underline"
-            >
-              {y.full_name}
-            </Link>
+            {person.kind === "youth" ? (
+              <Link
+                to="/youth/$id"
+                params={{ id: person.id }}
+                className="truncate font-bold text-foreground transition hover:text-accent hover:underline"
+              >
+                {person.full_name}
+              </Link>
+            ) : (
+              <span className="truncate font-bold text-foreground">{person.full_name}</span>
+            )}
             {when && <WhenBadge when={when} />}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {y.birth_date ? formatBirthday(y.birth_date) : "غير مسجل"} • {gradeLabelForSector(y.grade, y.sector)}
-            {showGroup && y.sector ? ` • ${SECTOR_LABEL[y.sector]}` : ""}
-            {showGroup ? ` • ${y.servant?.full_name ?? "بدون خادم"}` : ""}
+            {person.birth_date
+              ? `${formatBirthday(person.birth_date)} (${birthShortOrFull})`
+              : "غير مسجل"}
+            {person.kind === "youth" && person.grade
+              ? ` • ${gradeLabelForSector(person.grade, person.sector)}`
+              : ` • خادم`}
+            {showGroup && person.sector ? ` • ${SECTOR_LABEL[person.sector]}` : ""}
+            {showGroup && person.kind === "youth" ? ` • ${person.servant_name ?? "بدون خادم"}` : ""}
           </p>
         </div>
       </div>
@@ -98,7 +188,7 @@ export function BirthdayRow({ y, when, showGroup }: { y: YouthRow; when: Birthda
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button asChild variant="whatsapp" size="sm" className="shadow-sm">
             <a
-              href={`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(greeting(y.full_name))}`}
+              href={`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(greeting(person.full_name))}`}
               target="_blank"
               rel="noreferrer"
             >
