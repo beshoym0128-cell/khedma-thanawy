@@ -28,6 +28,15 @@ function createTransientAuthClient() {
   });
 }
 
+function normalizePhone(value: string): string | null {
+  const cleaned = value
+    .replace(/[٠-٩۰-۹]/g, (c) =>
+      String("٠١٢٣٤٥٦٧٨٩".includes(c) ? "٠١٢٣٤٥٦٧٨٩".indexOf(c) : "۰۱۲۳۴۵۶۷۸۹".indexOf(c)),
+    )
+    .trim();
+  return cleaned ? cleaned : null;
+}
+
 export function AddStaff({
   defaultSector,
   onDone,
@@ -42,6 +51,7 @@ export function AddStaff({
   const [open, setOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [sector, setSector] = useState<string>(defaultSector ?? "");
   const [grade, setGrade] = useState<string>("all");
@@ -56,6 +66,7 @@ export function AddStaff({
   const resetForm = () => {
     setFullName("");
     setEmail("");
+    setPhone("");
     setPassword("");
     setSector(defaultSector ?? me?.sector ?? "");
     setGrade(defaultGrade);
@@ -94,6 +105,7 @@ export function AddStaff({
       const effectiveGrade = lockGrade ? defaultGrade : grade;
       const stageValue = effectiveGrade === "all" ? null : effectiveGrade;
       const sectorValue = effectiveSector || null;
+      const phoneValue = normalizePhone(phone);
 
       const { error: profileError } = await supabase
         .from("profiles")
@@ -102,6 +114,7 @@ export function AddStaff({
             id: userId,
             full_name: fullName.trim(),
             email: email.trim(),
+            phone: phoneValue,
             sector: sectorValue,
             stage: stageValue,
             assigned_grade: effectiveGrade,
@@ -191,6 +204,20 @@ export function AddStaff({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="servant@example.com"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor={`${prefix}-phone`}>رقم التليفون</Label>
+            <Input
+              id={`${prefix}-phone`}
+              type="tel"
+              dir="ltr"
+              inputMode="tel"
+              disabled={createStaff.isPending}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="01xxxxxxxxx"
             />
           </div>
 
