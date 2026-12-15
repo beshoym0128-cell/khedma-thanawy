@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Settings, LoaderCircle, CheckCircle2, UserX, UserCheck } from "lucide-react";
+import { Pencil, Settings, LoaderCircle, CheckCircle2, UserX, UserCheck, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -160,6 +160,8 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
 
   if (!me || (!canManageStaff && me.id !== staff.id)) return null;
 
+  const activeCallPhone = normalizePhone(phone) ?? normalizePhone(staff.phone ?? "");
+
   return (
     <Dialog
       open={open}
@@ -217,7 +219,19 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor={`${prefix}-phone`}>رقم التليفون</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor={`${prefix}-phone`}>رقم التليفون</Label>
+              {activeCallPhone && (
+                <a
+                  href={`tel:${activeCallPhone}`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  dir="ltr"
+                >
+                  <PhoneCall className="size-3.5" />
+                  {activeCallPhone}
+                </a>
+              )}
+            </div>
             <Input
               id={`${prefix}-phone`}
               type="tel"
