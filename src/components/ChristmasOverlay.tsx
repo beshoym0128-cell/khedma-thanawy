@@ -41,15 +41,13 @@ const OVERLAY_CSS = [
   // سقوط الثلج بـ CSS على الـ GPU بدل تحديث React كل 50ms
   "@keyframes sanadFall { 0% { transform: translate3d(0, -40px, 0) rotate(0deg); } 25% { transform: translate3d(14px, 26vh, 0) rotate(90deg); } 50% { transform: translate3d(0, 52vh, 0) rotate(180deg); } 75% { transform: translate3d(-14px, 78vh, 0) rotate(270deg); } 100% { transform: translate3d(0, 105vh, 0) rotate(360deg); } }",
   ".sanad-flake { position: absolute; top: 0; will-change: transform; animation: sanadFall linear infinite; user-select: none; pointer-events: none; }",
-  ".sanad-hero-star { position: fixed; top: 18px; right: 86px; z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
-  "@media (min-width: 640px) { .sanad-hero-star { right: 106px; } }",
+  ".sanad-hero-star { position: fixed; top: 18px; right: 118px; z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
+  "@media (min-width: 640px) { .sanad-hero-star { right: 138px; } }",
   ".sanad-snowman-wrap { position: fixed; bottom: 90px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSnowmanBounce 2.8s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }",
   ".sanad-santa-wrap { position: fixed; bottom: 90px; right: 16px; z-index: 9999; pointer-events: none; animation: sanadSantaBob 3.1s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)); user-select: none; }",
   ".sanad-wave-arm { transform-origin: 88px 86px; animation: sanadArmWave 1.6s ease-in-out infinite; }",
   ".sanad-santa-wave-arm { transform-origin: 34px 84px; animation: sanadSantaWave 1.7s ease-in-out infinite; }",
   ".sanad-head-group { transform-origin: 60px 56px; animation: sanadHeadNod 2.8s ease-in-out infinite; }",
-  // الموبايل الصغير: نخفي الشخصيات عشان ما تغطيش على زراير التنقل والمسح
-  "@media (max-width: 480px) { .sanad-snowman-wrap, .sanad-santa-wrap { display: none; } }",
   // احترام إعداد تقليل الحركة
   "@media (prefers-reduced-motion: reduce) { .sanad-flake, .sanad-snowman-wrap, .sanad-santa-wrap, .sanad-hero-star, .sanad-wave-arm, .sanad-santa-wave-arm, .sanad-head-group { animation: none; } }",
 ].join("\n");
