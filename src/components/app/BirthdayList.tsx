@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { servantsQuery, useMe, useYouth, type Role, type YouthRow } from "@/lib/queries";
-import { todayISO, waNumber } from "@/lib/attendance";
+import { todayISO, waNumber, type Grade } from "@/lib/attendance";
 import {
   birthdayWhen,
   daysUntilBirthday,
@@ -30,7 +30,7 @@ export type BirthdayPerson = {
   phone: string | null;
   parent_phone?: string | null;
   birth_date: string | null;
-  grade?: YouthRow["grade"];
+  grade?: YouthRow["grade"] | null;
   sector?: SectorKey | null;
   servant_name?: string | null;
   role_label?: string | null;
@@ -52,6 +52,21 @@ function mapYouthToPerson(y: YouthRow): BirthdayPerson {
   };
 }
 
+function resolveStaffGrade(s: Record<string, unknown>): Grade | null {
+  const rawStage = typeof s["stage"] === "string" ? s["stage"] : null;
+  const rawAssigned = typeof s["assigned_grade"] === "string" ? s["assigned_grade"] : null;
+  const candidate =
+    rawStage && rawStage !== "all"
+      ? rawStage
+      : rawAssigned && rawAssigned !== "all"
+        ? rawAssigned
+        : null;
+  if (candidate === "1st" || candidate === "2nd" || candidate === "3rd") {
+    return candidate;
+  }
+  return null;
+}
+
 export function useVisibleYouth() {
   const { data: me } = useMe();
   const { data: youth = [] } = useYouth();
@@ -63,7 +78,7 @@ export function useBirthdayAlerts() {
   const { data: allServants = [] } = useQuery({ ...servantsQuery, enabled: !!me });
 
   const visibleStaff: BirthdayPerson[] = allServants
-    .filter((s) => canViewStaff(me, s))
+    .filter((s) => canViewStaff(me, s as never))
     .map((s) => {
       const rec = s as Record<string, unknown>;
       return {
@@ -72,6 +87,7 @@ export function useBirthdayAlerts() {
         full_name: s.full_name,
         phone: s.phone ?? null,
         birth_date: (rec["birth_date"] as string | null | undefined) ?? null,
+        grade: resolveStaffGrade(rec),
         sector: s.sector ?? null,
         servant_name: "خادم",
         photo_path: (rec["photo_path"] as string | null | undefined) ?? null,
@@ -178,7 +194,9 @@ export function BirthdayRow({
               : "غير مسجل"}
             {person.kind === "youth" && person.grade
               ? ` • ${gradeLabelForSector(person.grade, person.sector)}`
-              : ` • خادم`}
+              : person.grade
+                ? ` • خادم • ${gradeLabelForSector(person.grade, person.sector)}`
+                : " • خادم"}
             {showGroup && person.sector ? ` • ${SECTOR_LABEL[person.sector]}` : ""}
             {showGroup && person.kind === "youth" ? ` • ${person.servant_name ?? "بدون خادم"}` : ""}
           </p>
