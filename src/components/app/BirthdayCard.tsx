@@ -36,10 +36,11 @@ export function BirthdayCard() {
         <ul className="space-y-2">
           {alerts.map((a) => (
             <BirthdayRow
-              key={a.y.id}
+              key={`${a.y.kind}-${a.y.id}`}
               y={a.y}
               when={a.when}
               showGroup={!!me?.hasFullAccess || !!me?.isAdmin}
+              viewerRole={me?.role}
             />
           ))}
         </ul>
