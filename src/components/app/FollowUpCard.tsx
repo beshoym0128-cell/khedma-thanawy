@@ -313,7 +313,7 @@ export function FollowUpCard() {
             <UserCheck className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-foreground">الافتقاد والمتابعة</p>
+            <p className="font-bold text-foreground">الافتقاد</p>
             <p className="text-xs text-muted-foreground">
               مفيش حد محتاج افتقاد حالياً (غياب مرتين متتاليتين أو أكتر).
             </p>
@@ -333,7 +333,7 @@ export function FollowUpCard() {
             <AlertTriangle className="size-5" />
           </span>
           <div>
-            <h2 className="font-bold text-foreground">محتاجين افتقاد ومتابعة</h2>
+            <h2 className="font-bold text-foreground">محتاجين افتقاد</h2>
             <p className="text-xs text-muted-foreground">
               غياب مرتين متتاليتين أو أكتر ({filteredItems.length})
             </p>
@@ -365,7 +365,7 @@ export function FollowUpCard() {
         <div
           role="group"
           aria-label="تصفية حسب الصف"
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
         >
           {filterOptions.map((opt) => {
             const selected = opt.key === activeFilter;
@@ -379,14 +379,14 @@ export function FollowUpCard() {
                   setExpanded(false);
                 }}
                 className={
-                  "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition " +
+                  "shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 transition " +
                   (selected
                     ? "bg-primary text-primary-foreground ring-primary"
                     : "bg-secondary/50 text-muted-foreground ring-border/50 hover:text-foreground")
                 }
               >
                 {opt.label}
-                <span className="ms-1.5 tabular-nums opacity-80">{opt.count}</span>
+                <span className="ms-1 tabular-nums opacity-80">{opt.count}</span>
               </button>
             );
           })}
