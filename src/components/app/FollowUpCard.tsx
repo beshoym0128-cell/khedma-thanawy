@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
+import { UserCheck, AlertTriangle, HeartHandshake, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
@@ -329,8 +329,8 @@ export function FollowUpCard() {
     <div className="card-surface border-cyan-glow space-y-3 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-destructive/15 text-destructive ring-1 ring-destructive/25">
-            <AlertTriangle className="size-5" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent ring-1 ring-accent/30">
+            <HeartHandshake className="size-5" />
           </span>
           <div>
             <h2 className="font-bold text-foreground">محتاجين افتقاد</h2>
