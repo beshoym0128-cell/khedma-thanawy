@@ -18,8 +18,15 @@ interface FollowUpItem {
   kind: "youth" | "servant";
   gradeLabel?: string;
   sectorLabel?: string;
+  gradeKey?: string;
   consecutiveAbsences: number;
   lastAbsentDate?: string;
+}
+
+interface FilterOption {
+  key: string;
+  label: string;
+  count: number;
 }
 
 interface UndoState {
@@ -59,6 +66,14 @@ function cleanGradeLabel(rawGrade: string, sectorLabel?: string): string {
     .trim();
 }
 
+// ترتيب أزرار الفلتر: أولى ثم تانية ثم تالتة
+function gradeRank(label: string): number {
+  if (label.includes("أولى") || label.includes("اولى")) return 1;
+  if (label.includes("تانية") || label.includes("ثانية")) return 2;
+  if (label.includes("تالتة") || label.includes("ثالثة")) return 3;
+  return 9;
+}
+
 // يدمج الصف مع المرحلة بدون تكرار: "أولى ثانوي" + "ثانوي أولاد" => "أولى ثانوي أولاد"
 function withSector(gradeLabel: string, sectorLabel?: string): string {
   const gradeWords = gradeLabel.split(/\s+/).filter(Boolean);
@@ -96,6 +111,7 @@ export function FollowUpCard() {
   } = useFollowUpAttendance();
 
   const [expanded, setExpanded] = useState(false);
+  const [filter, setFilter] = useState<string>("all");
   const [followedUpMap, setFollowedUpMap] = useState<Record<string, string>>(() =>
     loadFollowedUpMap(),
   );
@@ -168,6 +184,7 @@ export function FollowUpCard() {
           phone: y.phone,
           kind: "youth",
           gradeLabel: fullGradeLabel || undefined,
+          gradeKey: gradeText || undefined,
           consecutiveAbsences,
           lastAbsentDate,
         });
@@ -213,6 +230,30 @@ export function FollowUpCard() {
       return (b.lastAbsentDate ?? "").localeCompare(a.lastAbsentDate ?? "");
     });
   }, [me, youth, servants, attendance, followedUpMap]);
+
+  const filterOptions = useMemo<FilterOption[]>(() => {
+    const counts = new Map<string, number>();
+    let servantCount = 0;
+    for (const it of items) {
+      if (it.kind === "servant") servantCount += 1;
+      else if (it.gradeKey) counts.set(it.gradeKey, (counts.get(it.gradeKey) ?? 0) + 1);
+    }
+    const grades: FilterOption[] = [...counts.entries()]
+      .sort(([a], [b]) => gradeRank(a) - gradeRank(b) || a.localeCompare(b, "ar"))
+      .map(([key, count]) => ({ key, label: key, count }));
+    const options: FilterOption[] = [{ key: "all", label: "الكل", count: items.length }, ...grades];
+    if (servantCount > 0) options.push({ key: "servants", label: "الخدام", count: servantCount });
+    return options;
+  }, [items]);
+
+  // لو الفلتر المختار اختفى (كل اللي فيه اتفتقدوا) نرجع للكل
+  const activeFilter = filterOptions.some((o) => o.key === filter) ? filter : "all";
+
+  const filteredItems = useMemo<FollowUpItem[]>(() => {
+    if (activeFilter === "all") return items;
+    if (activeFilter === "servants") return items.filter((i) => i.kind === "servant");
+    return items.filter((i) => i.kind === "youth" && i.gradeKey === activeFilter);
+  }, [items, activeFilter]);
 
   const undoBar = undo ? (
     <div
@@ -282,7 +323,7 @@ export function FollowUpCard() {
     );
   }
 
-  const visibleItems = expanded ? items : items.slice(0, 3);
+  const visibleItems = expanded ? filteredItems : filteredItems.slice(0, 3);
 
   return (
     <div className="card-surface border-cyan-glow space-y-3 rounded-2xl p-4">
@@ -294,12 +335,12 @@ export function FollowUpCard() {
           <div>
             <h2 className="font-bold text-foreground">محتاجين افتقاد ومتابعة</h2>
             <p className="text-xs text-muted-foreground">
-              غياب مرتين متتاليتين أو أكتر ({items.length})
+              غياب مرتين متتاليتين أو أكتر ({filteredItems.length})
             </p>
           </div>
         </div>
 
-        {items.length > 3 && (
+        {filteredItems.length > 3 && (
           <Button
             type="button"
             variant="ghost"
@@ -313,12 +354,44 @@ export function FollowUpCard() {
               </>
             ) : (
               <>
-                عرض الكل ({items.length}) <ChevronDown className="size-4" />
+                عرض الكل ({filteredItems.length}) <ChevronDown className="size-4" />
               </>
             )}
           </Button>
         )}
       </div>
+
+      {filterOptions.length > 2 && (
+        <div
+          role="group"
+          aria-label="تصفية حسب الصف"
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+        >
+          {filterOptions.map((opt) => {
+            const selected = opt.key === activeFilter;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setFilter(opt.key);
+                  setExpanded(false);
+                }}
+                className={
+                  "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition " +
+                  (selected
+                    ? "bg-primary text-primary-foreground ring-primary"
+                    : "bg-secondary/50 text-muted-foreground ring-border/50 hover:text-foreground")
+                }
+              >
+                {opt.label}
+                <span className="ms-1.5 tabular-nums opacity-80">{opt.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {undoBar}
 
