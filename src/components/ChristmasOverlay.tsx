@@ -1,18 +1,15 @@
-ChristmasOverlay · TSX
-"use client"; // مطلوبة لو المشروع Next.js (App Router). لو Vite/CRA تقدر تشيلها.
- 
 import React, { useEffect, useState } from "react";
- 
+
 export function isChristmasSeason(date: Date = new Date()): boolean {
   const month = date.getMonth() + 1; // 1 = يناير ... 12 = ديسمبر
   const day = date.getDate();
- 
+
   // من 1 ديسمبر حتى 15 يناير من كل سنة
   return month === 12 || (month === 1 && day <= 15);
 }
- 
+
 type FlakeKind = "snowflake" | "snow";
- 
+
 const FLAKES: Array<{
   id: number;
   left: string;
@@ -33,7 +30,7 @@ const FLAKES: Array<{
     kind,
   };
 });
- 
+
 const OVERLAY_CSS = [
   "@keyframes sanadSnowmanBounce { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2.5deg); } }",
   "@keyframes sanadSantaBob { 0%, 100% { transform: translateY(0px) rotate(1.5deg); } 50% { transform: translateY(-8px) rotate(-1.5deg); } }",
@@ -56,7 +53,7 @@ const OVERLAY_CSS = [
   // احترام إعداد تقليل الحركة
   "@media (prefers-reduced-motion: reduce) { .sanad-flake, .sanad-snowman-wrap, .sanad-santa-wrap, .sanad-hero-star, .sanad-wave-arm, .sanad-santa-wave-arm, .sanad-head-group { animation: none; } }",
 ].join("\n");
- 
+
 function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: boolean }) {
   return (
     <svg
@@ -80,7 +77,7 @@ function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: b
     </svg>
   );
 }
- 
+
 function SnowFlakeIcon({ size }: { size: number }) {
   return (
     <svg
@@ -109,32 +106,32 @@ function SnowFlakeIcon({ size }: { size: number }) {
     </svg>
   );
 }
- 
+
 export const ChristmasOverlay: React.FC = () => {
   // نبدأ بـ false عشان السيرفر والعميل يطلعوا نفس الـ HTML (تفادي hydration mismatch)
   const [active, setActive] = useState<boolean>(false);
- 
+
   useEffect(() => {
     setActive(isChristmasSeason());
     // تحقق كل ساعة لو الموسم بدأ أو خلص والصفحة مفتوحة
     const seasonTimer = setInterval(() => {
       setActive(isChristmasSeason());
     }, 60 * 60 * 1000);
- 
+
     return () => clearInterval(seasonTimer);
   }, []);
- 
+
   if (!active) return null;
- 
+
   return (
     <>
       <style>{OVERLAY_CSS}</style>
- 
+
       {/* نجمة الميلاد الرئيسية المكبّرة */}
       <div aria-hidden="true" className="sanad-hero-star">
         <BethlehemStarIcon size={56} glowing />
       </div>
- 
+
       {/* ثلج ونجوم ثلج صغيرة متساقطة (حركة CSS بدون re-render) */}
       <div
         aria-hidden="true"
@@ -174,7 +171,7 @@ export const ChristmasOverlay: React.FC = () => {
           </span>
         ))}
       </div>
- 
+
       {/* رجل الثلج */}
       <div aria-hidden="true" className="sanad-snowman-wrap">
         <svg width="72" height="88" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -189,22 +186,22 @@ export const ChristmasOverlay: React.FC = () => {
               <stop offset="100%" stopColor="#B91C1C" />
             </linearGradient>
           </defs>
- 
+
           <ellipse cx="60" cy="142" rx="30" ry="5" fill="#0F172A" fillOpacity="0.35" />
           <path d="M32 86 L12 72 M18 76 L14 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
- 
+
           <g className="sanad-wave-arm">
             <path d="M88 86 L108 70 M102 74 L107 63" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
           </g>
- 
+
           <circle cx="60" cy="108" r="32" fill="url(#snowBall)" />
           <circle cx="60" cy="96" r="2.8" fill="#1E293B" />
           <circle cx="60" cy="108" r="2.8" fill="#1E293B" />
           <circle cx="60" cy="120" r="2.8" fill="#1E293B" />
- 
+
           <rect x="40" y="73" width="40" height="9" rx="4.5" fill="url(#scarfRed)" />
           <path d="M68 79 L76 102 L66 104 L60 80 Z" fill="url(#scarfRed)" />
- 
+
           <g className="sanad-head-group">
             <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
             <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
@@ -221,7 +218,7 @@ export const ChristmasOverlay: React.FC = () => {
           </g>
         </svg>
       </div>
- 
+
       {/* بابا نويل مجسّم بتدرجات وإضاءة ثلاثية الأبعاد */}
       <div aria-hidden="true" className="sanad-santa-wrap">
         <svg width="82" height="98" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -251,20 +248,20 @@ export const ChristmasOverlay: React.FC = () => {
               <stop offset="100%" stopColor="#0F172A" />
             </linearGradient>
           </defs>
- 
+
           {/* ظل الأرضية المجسّم */}
           <ellipse cx="60" cy="142" rx="34" ry="6" fill="#020617" fillOpacity="0.45" />
- 
+
           {/* ذراع يمين مجسّمة */}
           <path d="M86 84 L105 99" stroke="url(#santaSuit3D)" strokeWidth="12" strokeLinecap="round" />
           <circle cx="107" cy="101" r="6.8" fill="url(#santaFur3D)" />
- 
+
           {/* ذراع يسار تلوّح بتجسيم */}
           <g className="sanad-santa-wave-arm">
             <path d="M34 84 L12 66" stroke="url(#santaSuit3D)" strokeWidth="12" strokeLinecap="round" />
             <circle cx="10" cy="64" r="6.8" fill="url(#santaFur3D)" />
           </g>
- 
+
           {/* الجسم الأحمر المجسّم */}
           <path
             d="M32 78 C32 71, 88 71, 88 78 L94 133 C94 137, 26 137, 26 133 Z"
@@ -278,7 +275,7 @@ export const ChristmasOverlay: React.FC = () => {
             strokeWidth="4"
             strokeLinecap="round"
           />
- 
+
           {/* الحزام والإبزيم الذهبي المجسّم */}
           <rect x="29" y="105" width="62" height="11" rx="2" fill="url(#beltDark3D)" />
           <rect
@@ -292,15 +289,15 @@ export const ChristmasOverlay: React.FC = () => {
             fill="#0F172A"
             fillOpacity="0.35"
           />
- 
+
           {/* زراير مجسّمة */}
           <circle cx="60" cy="91" r="3.2" fill="url(#santaFur3D)" />
           <circle cx="60" cy="124" r="3.2" fill="url(#santaFur3D)" />
- 
+
           {/* الرأس واللحية والطاقية المجسّمة */}
           <g className="sanad-head-group">
             <circle cx="60" cy="58" r="20.5" fill="url(#santaSkin3D)" />
- 
+
             {/* اللحية البيضاء المجسّمة */}
             <path
               d="M37 60 C35 84, 85 84, 83 60 C76 67, 44 67, 37 60 Z"
@@ -308,7 +305,7 @@ export const ChristmasOverlay: React.FC = () => {
               stroke="#E2E8F0"
               strokeWidth="1.2"
             />
- 
+
             {/* العيون والأنف والخدود */}
             <circle cx="52" cy="53" r="2.6" fill="#0F172A" />
             <circle cx="68" cy="53" r="2.6" fill="#0F172A" />
@@ -318,7 +315,7 @@ export const ChristmasOverlay: React.FC = () => {
             <circle cx="58.8" cy="56.8" r="1.3" fill="#FECACA" />
             <ellipse cx="45" cy="59" rx="3.4" ry="1.9" fill="#FB7185" fillOpacity="0.55" />
             <ellipse cx="75" cy="59" rx="3.4" ry="1.9" fill="#FB7185" fillOpacity="0.55" />
- 
+
             {/* الشارب */}
             <path
               d="M48.5 64 Q54 60.5 60 64 Q66 60.5 71.5 64"
@@ -327,7 +324,7 @@ export const ChristmasOverlay: React.FC = () => {
               strokeLinecap="round"
               fill="none"
             />
- 
+
             {/* الطاقية الحمراء المجسّمة والفرو */}
             <path
               d="M37 45 C42 18, 77 16, 88 38 L78 45 C72 31, 48 31, 42 45 Z"
@@ -341,4 +338,3 @@ export const ChristmasOverlay: React.FC = () => {
     </>
   );
 };
- 
