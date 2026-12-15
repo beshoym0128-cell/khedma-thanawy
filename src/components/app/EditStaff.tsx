@@ -17,6 +17,7 @@ type Staff = {
   id: string;
   full_name: string;
   email: string | null;
+  phone?: string | null;
   assigned_grade: string;
   stage?: string | null;
   sector?: SectorKey | null;
@@ -31,11 +32,21 @@ function isSectorGeneralRole(r: Role | string | null | undefined) {
   return r === "sector_lead" || r === "developer";
 }
 
+function normalizePhone(value: string): string | null {
+  const cleaned = value
+    .replace(/[٠-٩۰-۹]/g, (c) =>
+      String("٠١٢٣٤٥٦٧٨٩".includes(c) ? "٠١٢٣٤٥٦٧٨٩".indexOf(c) : "۰۱۲۳۴۵۶۷۸۹".indexOf(c)),
+    )
+    .trim();
+  return cleaned ? cleaned : null;
+}
+
 export function EditStaff({ staff, account = false }: { staff: Staff; account?: boolean }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(staff.full_name);
+  const [phone, setPhone] = useState(staff.phone ?? "");
   const [grade, setGrade] = useState(staff.stage ?? staff.assigned_grade ?? "all");
   const [sector, setSector] = useState<string>(staff.sector ?? "");
   const [role, setRole] = useState<Role>(staff.role);
@@ -74,6 +85,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         : canManageStaff && hasFullAccess
           ? sector || null
           : staff.sector ?? me.sector ?? null;
+      const nextPhone = normalizePhone(phone);
 
       const payload = staffUpdate(
         me,
@@ -100,6 +112,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         .from("profiles")
         .update({
           full_name: name.trim(),
+          phone: nextPhone,
           ...(canManageStaff
             ? {
                 stage: stageValue,
@@ -154,6 +167,7 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
         if (busy) return;
         if (value) {
           setName(staff.full_name);
+          setPhone(staff.phone ?? "");
           setGrade(isSectorGeneralRole(staff.role) ? "all" : (staff.stage ?? staff.assigned_grade ?? "all"));
           setSector(isSectorGeneralRole(staff.role) ? "" : (staff.sector ?? ""));
           const initialRole = canAssignRole(me.role, staff.role) ? staff.role : availableRoles[0] ?? "servant";
@@ -201,6 +215,19 @@ export function EditStaff({ staff, account = false }: { staff: Staff; account?: 
             <p className="break-all text-sm text-muted-foreground" dir="ltr">
               {staff.email}
             </p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${prefix}-phone`}>رقم التليفون</Label>
+            <Input
+              id={`${prefix}-phone`}
+              type="tel"
+              dir="ltr"
+              inputMode="tel"
+              placeholder="01xxxxxxxxx"
+              value={phone}
+              disabled={busy}
+              onChange={(e) => setPhone(e.target.value)}
+            />
           </div>
           {canManageStaff && (
             <>
