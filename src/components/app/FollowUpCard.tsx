@@ -59,6 +59,15 @@ function cleanGradeLabel(rawGrade: string, sectorLabel?: string): string {
     .trim();
 }
 
+// يدمج الصف مع المرحلة بدون تكرار: "أولى ثانوي" + "ثانوي أولاد" => "أولى ثانوي أولاد"
+function withSector(gradeLabel: string, sectorLabel?: string): string {
+  const gradeWords = gradeLabel.split(/\s+/).filter(Boolean);
+  const extraWords = (sectorLabel ?? "")
+    .split(/\s+/)
+    .filter((w) => w && !gradeWords.includes(w));
+  return [...gradeWords, ...extraWords].join(" ");
+}
+
 // "غاب مرتين" / "غاب 3 مرات" / "غاب 12 مرة" (العدد جلسات مش أيام)
 function absencesLabel(n: number): string {
   if (n === 2) return "غاب مرتين";
@@ -151,14 +160,14 @@ export function FollowUpCard() {
           ? gradeLabelForSector(y.grade as Grade, y.sector ?? me.sector)
           : "";
         const gradeText = cleanGradeLabel(rawGrade, sectorText);
+        const fullGradeLabel = withSector(gradeText, sectorText);
 
         result.push({
           id: y.id,
           name: y.full_name,
           phone: y.phone,
           kind: "youth",
-          gradeLabel: gradeText || undefined,
-          sectorLabel: sectorText,
+          gradeLabel: fullGradeLabel || undefined,
           consecutiveAbsences,
           lastAbsentDate,
         });
@@ -331,7 +340,7 @@ export function FollowUpCard() {
               ) : (
                 <p className="truncate font-bold text-foreground">{person.name}</p>
               )}
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="break-words text-xs leading-relaxed text-muted-foreground">
                 {person.kind === "servant" ? "خادم" : "مخدوم"}
                 {person.gradeLabel ? ` • ${person.gradeLabel}` : ""}
                 {person.sectorLabel ? ` ${person.sectorLabel}` : ""}
