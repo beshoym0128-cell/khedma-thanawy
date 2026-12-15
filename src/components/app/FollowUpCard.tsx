@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserCheck, AlertTriangle, HeartHandshake, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
+import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
@@ -38,6 +38,58 @@ interface UndoState {
 const MIN_CONSECUTIVE_ABSENCES = 2;
 const STORAGE_KEY = "sanad_followed_up_v1";
 const UNDO_DURATION_MS = 8000;
+
+function CareChatBadgeIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan-500/15 ring-1 ring-cyan-400/35"
+    >
+      <svg
+        viewBox="0 0 48 48"
+        className="size-8 overflow-visible"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="sanadBubbleFront" x1="10" y1="8" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E0F7FA" />
+            <stop offset="100%" stopColor="#67E8F9" />
+          </linearGradient>
+          <linearGradient id="sanadBubbleBack" x1="22" y1="18" x2="40" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#5EEAD4" />
+            <stop offset="100%" stopColor="#0D9488" />
+          </linearGradient>
+        </defs>
+
+        {/* فقاعة خلفية فيروزية */}
+        <path
+          d="M27 19.5C33.6 19.5 39 23.8 39 29.1C39 31.5 37.9 33.7 36.1 35.4L37.4 39.6L32.8 37.7C31 38.3 29 38.7 27 38.7C21.6 38.7 17 35.7 15.6 31.6"
+          fill="url(#sanadBubbleBack)"
+          stroke="#14B8A6"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* فقاعة أمامية سماوية */}
+        <path
+          d="M20.5 10C13.6 10 8 14.5 8 20.1C8 22.8 9.2 25.2 11.2 27L9.7 31.8L14.8 29.7C16.6 30.3 18.5 30.2 20.5 30.2C27.4 30.2 33 25.7 33 20.1C33 14.5 27.4 10 20.5 10Z"
+          fill="url(#sanadBubbleFront)"
+          stroke="#06B6D4"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+
+        {/* قلب ناعم في المنتصف */}
+        <path
+          d="M20.5 24.4C20.5 24.4 15.4 21.1 15.4 17.5C15.4 15.8 16.7 14.5 18.3 14.5C19.3 14.5 20.1 15 20.5 15.8C20.9 15 21.7 14.5 22.7 14.5C24.3 14.5 25.6 15.8 25.6 17.5C25.6 21.1 20.5 24.4 20.5 24.4Z"
+          fill="#0284C7"
+        />
+      </svg>
+    </span>
+  );
+}
 
 function loadFollowedUpMap(): Record<string, string> {
   try {
@@ -329,9 +381,7 @@ export function FollowUpCard() {
     <div className="card-surface border-cyan-glow space-y-3 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent ring-1 ring-accent/30">
-            <HeartHandshake className="size-5" />
-          </span>
+          <CareChatBadgeIcon />
           <div>
             <h2 className="font-bold text-foreground">محتاجين افتقاد</h2>
             <p className="text-xs text-muted-foreground">
