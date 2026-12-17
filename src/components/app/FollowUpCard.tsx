@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { UserCheck, AlertTriangle, ChevronDown, ChevronUp, Phone, Check, Undo2 } from "lucide-react";
 import { useMe, useYouth, servantsQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
-import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
+import { canViewStaff, canViewYouth, gradeLabelForSector, SECTOR_LABEL, type SectorKey } from "@/lib/ministry";
 import { type Grade } from "@/lib/attendance";
 import {
   calculateConsecutiveAbsences,
@@ -144,7 +144,7 @@ function absencesLabel(n: number): string {
 
 function formatDate(value?: string): string {
   if (!value) return "";
-  const d = new Date(value);
+  const d = new Date(`${value.slice(0, 10)}T12:00:00`);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
 }
@@ -217,6 +217,7 @@ export function FollowUpCard() {
         y.id,
         sessions,
         youthRecords,
+        y.created_at,
       );
       const key = `youth:${y.id}`;
       const cycleToken = lastAbsentDate || "current";
@@ -233,7 +234,7 @@ export function FollowUpCard() {
         result.push({
           id: y.id,
           name: y.full_name,
-          phone: y.phone,
+          phone: y.phone || y.parent_phone || null,
           kind: "youth",
           gradeLabel: fullGradeLabel || undefined,
           gradeKey: gradeText || undefined,
@@ -244,17 +245,14 @@ export function FollowUpCard() {
     }
 
     if (me.isAdmin) {
-      const visibleStaff = servants.filter((s) => {
-        if (me.hasFullAccess) return true;
-        if (me.sector && s.sector) return s.sector === me.sector;
-        return true;
-      });
+      const visibleStaff = servants.filter((s) => canViewStaff(me, s as never));
 
       for (const s of visibleStaff) {
         const { consecutiveAbsences, lastAbsentDate } = calculateConsecutiveAbsences(
           s.id,
           sessions,
           staffRecords,
+          s.created_at,
         );
         const key = `servant:${s.id}`;
         const cycleToken = lastAbsentDate || "current";
