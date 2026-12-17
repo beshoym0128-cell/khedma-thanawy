@@ -7,6 +7,7 @@ export interface FollowUpSession {
   id: string;
   session_date: string;
   attendance_kind: string;
+  is_open?: boolean;
 }
 
 export interface FollowUpRecord {
@@ -22,13 +23,22 @@ export interface ConsecutiveAbsenceResult {
 
 /**
  * يحسب عدد أيام الغياب المتتالية من أحدث يوم للخلف (كل يوم بكل جلساته يُحسب يوماً واحداً)
- * يوقف العد بمجرد أول يوم مسجل فيه "present" في أي جلسة من جلساته
+ * يوقف العد بمجرد أول يوم مسجل فيه "present" أو "excused" (معتذر) في أي جلسة من جلساته
+ * - الجلسة المفتوحة حالياً لا تُحسب غياباً
+ * - الأيام قبل تاريخ انضمام الشخص (joinedAt) لا تُحسب
  */
 export function calculateConsecutiveAbsences(
   personId: string,
   sessions: FollowUpSession[],
   records: FollowUpRecord[],
+  joinedAt?: string | null,
 ): ConsecutiveAbsenceResult {
+  // الجلسات المفتوحة لسه شغالة (محدش اتحسب غايب فيها) + نتجاهل أيام قبل انضمام الشخص
+  const joined = joinedAt ? joinedAt.slice(0, 10) : null;
+  sessions = sessions.filter(
+    (s) => s.is_open !== true && (!joined || s.session_date >= joined),
+  );
+
   if (!sessions.length) {
     return { consecutiveAbsences: 0 };
   }
@@ -62,9 +72,10 @@ export function calculateConsecutiveAbsences(
 
   for (const date of sortedDates) {
     const daySessions = sessionsByDate.get(date) ?? [];
-    const attendedAnySessionToday = daySessions.some(
-      (s) => statusBySession.get(s.id) === "present",
-    );
+    const attendedAnySessionToday = daySessions.some((s) => {
+      const st = statusBySession.get(s.id);
+      return st === "present" || st === "excused";
+    });
 
     if (attendedAnySessionToday) {
       break;
@@ -90,7 +101,7 @@ export const followUpAttendanceQuery = queryOptions({
     const sessions = await collectRows((from, to) =>
       supabase
         .from("attendance_sessions")
-        .select("id, session_date, attendance_kind")
+        .select("id, session_date, attendance_kind, is_open")
         .gte("session_date", yearStart())
         .lte("session_date", todayISO())
         .order("session_date", { ascending: false })
@@ -108,6 +119,7 @@ export const followUpAttendanceQuery = queryOptions({
           .order("id")
           .range(from, to),
       ),
+      // سجل حضور الخدام ممكن يتمنع على الخادم العادي (RLS)؛ نتجاهل الخطأ بدل ما الكارت كله يفشل
       collectRows((from, to) =>
         supabase
           .from("staff_attendance_records")
@@ -116,7 +128,7 @@ export const followUpAttendanceQuery = queryOptions({
           .lte("attendance_sessions.session_date", todayISO())
           .order("id")
           .range(from, to),
-      ),
+      ).catch(() => []),
     ]);
 
     const normalizedYouthRecords: FollowUpRecord[] = (youthRecords ?? []).map((r) => ({
