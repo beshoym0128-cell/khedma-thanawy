@@ -41,6 +41,7 @@ export interface Me {
   email: string | null;
   full_name: string;
   phone: string | null;
+  birth_date?: string | null;
   assigned_grade: string;
   stage: string | null;
   sector: SectorKey | null;
@@ -73,6 +74,7 @@ export const meQuery = queryOptions({
       email: u.user.email ?? null,
       full_name: p?.full_name ?? "",
       phone: p?.phone ?? null,
+      birth_date: (profileRecord?.["birth_date"] as string | null | undefined) ?? null,
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
       sector: profileSector,
