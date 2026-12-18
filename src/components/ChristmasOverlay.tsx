@@ -32,9 +32,7 @@ const FLAKES: Array<{
 });
 
 const OVERLAY_CSS = [
-  "@keyframes sanadSnowmanBounce { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2.5deg); } }",
   "@keyframes sanadSantaBob { 0%, 100% { transform: translateY(0px) rotate(1.5deg); } 50% { transform: translateY(-8px) rotate(-1.5deg); } }",
-  "@keyframes sanadArmWave { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(-24deg); } 70% { transform: rotate(12deg); } }",
   "@keyframes sanadSantaWave { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(22deg); } 70% { transform: rotate(-10deg); } }",
   "@keyframes sanadHeadNod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }",
   "@keyframes sanadHeroStarPulse { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; } 50% { transform: scale(1.1) rotate(5deg); opacity: 1; } }",
@@ -43,13 +41,11 @@ const OVERLAY_CSS = [
   ".sanad-flake { position: absolute; top: 0; will-change: transform; animation: sanadFall linear infinite; user-select: none; pointer-events: none; }",
   ".sanad-hero-star { position: fixed; top: 18px; right: 118px; z-index: 9999; pointer-events: none; animation: sanadHeroStarPulse 3.2s ease-in-out infinite; }",
   "@media (min-width: 640px) { .sanad-hero-star { right: 138px; } }",
-  ".sanad-snowman-wrap { position: fixed; bottom: 90px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSnowmanBounce 2.8s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }",
-  ".sanad-santa-wrap { position: fixed; bottom: 90px; right: 16px; z-index: 9999; pointer-events: none; animation: sanadSantaBob 3.1s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)); user-select: none; }",
-  ".sanad-wave-arm { transform-origin: 88px 86px; animation: sanadArmWave 1.6s ease-in-out infinite; }",
+  ".sanad-santa-wrap { position: fixed; bottom: 120px; left: 16px; z-index: 9999; pointer-events: none; animation: sanadSantaBob 3.1s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.42)); user-select: none; }",
   ".sanad-santa-wave-arm { transform-origin: 34px 84px; animation: sanadSantaWave 1.7s ease-in-out infinite; }",
   ".sanad-head-group { transform-origin: 60px 56px; animation: sanadHeadNod 2.8s ease-in-out infinite; }",
   // احترام إعداد تقليل الحركة
-  "@media (prefers-reduced-motion: reduce) { .sanad-flake, .sanad-snowman-wrap, .sanad-santa-wrap, .sanad-hero-star, .sanad-wave-arm, .sanad-santa-wave-arm, .sanad-head-group { animation: none; } }",
+  "@media (prefers-reduced-motion: reduce) { .sanad-flake, .sanad-santa-wrap, .sanad-hero-star, .sanad-santa-wave-arm, .sanad-head-group { animation: none; } }",
 ].join("\n");
 
 function BethlehemStarIcon({ size, glowing = true }: { size: number; glowing?: boolean }) {
@@ -168,53 +164,6 @@ export const ChristmasOverlay: React.FC = () => {
             )}
           </span>
         ))}
-      </div>
-
-      {/* رجل الثلج */}
-      <div aria-hidden="true" className="sanad-snowman-wrap">
-        <svg width="72" height="88" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <radialGradient id="snowBall" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="75%" stopColor="#F1F5F9" />
-              <stop offset="100%" stopColor="#CBD5E1" />
-            </radialGradient>
-            <linearGradient id="scarfRed" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#EF4444" />
-              <stop offset="100%" stopColor="#B91C1C" />
-            </linearGradient>
-          </defs>
-
-          <ellipse cx="60" cy="142" rx="30" ry="5" fill="#0F172A" fillOpacity="0.35" />
-          <path d="M32 86 L12 72 M18 76 L14 66" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
-
-          <g className="sanad-wave-arm">
-            <path d="M88 86 L108 70 M102 74 L107 63" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
-          </g>
-
-          <circle cx="60" cy="108" r="32" fill="url(#snowBall)" />
-          <circle cx="60" cy="96" r="2.8" fill="#1E293B" />
-          <circle cx="60" cy="108" r="2.8" fill="#1E293B" />
-          <circle cx="60" cy="120" r="2.8" fill="#1E293B" />
-
-          <rect x="40" y="73" width="40" height="9" rx="4.5" fill="url(#scarfRed)" />
-          <path d="M68 79 L76 102 L66 104 L60 80 Z" fill="url(#scarfRed)" />
-
-          <g className="sanad-head-group">
-            <circle cx="60" cy="56" r="22" fill="url(#snowBall)" />
-            <circle cx="52" cy="52" r="2.6" fill="#0F172A" />
-            <circle cx="68" cy="52" r="2.6" fill="#0F172A" />
-            <circle cx="52.8" cy="51.2" r="0.9" fill="#FFFFFF" />
-            <circle cx="68.8" cy="51.2" r="0.9" fill="#FFFFFF" />
-            <ellipse cx="46" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
-            <ellipse cx="74" cy="58" rx="3.5" ry="2" fill="#FDA4AF" fillOpacity="0.6" />
-            <polygon points="60,55 75,58 60,61" fill="#F97316" />
-            <path d="M53 64 Q60 69 67 64" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
-            <path d="M39 42 C41 22, 79 22, 81 42 Z" fill="url(#scarfRed)" />
-            <rect x="36" y="39" width="48" height="7" rx="3.5" fill="#F8FAFC" />
-            <circle cx="60" cy="21" r="6" fill="#F8FAFC" />
-          </g>
-        </svg>
       </div>
 
       {/* بابا نويل مجسّم بتدرجات وإضاءة ثلاثية الأبعاد */}
