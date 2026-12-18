@@ -403,6 +403,11 @@ function YouthAdmin({ sectorScope }: { sectorScope: ManageSectorScope }) {
                 onChange={(e) => assign(y.id, e.target.value)}
               >
                 <option value="">— بدون خادم —</option>
+                {y.servant_id && !assignableServants.some((s) => s.id === y.servant_id) && (
+                  <option value={y.servant_id} disabled>
+                    {y.servant?.full_name || "خادم آخر"}
+                  </option>
+                )}
                 {assignableServants.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.full_name || s.email}
