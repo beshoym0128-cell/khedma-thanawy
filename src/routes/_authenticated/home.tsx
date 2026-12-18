@@ -10,7 +10,7 @@ import { useBirthdayNotification } from "@/components/app/BirthdayList";
 import { ROLE_LABEL, sessionRecordsQuery, useMe, useTodaySession, useYouth } from "@/lib/queries";
 import { type Grade } from "@/lib/attendance";
 import { Brand } from "@/components/app/Brand";
-import { canViewYouth, gradeLabelForSector, SECTOR_LABEL } from "@/lib/ministry";
+import { canViewYouth, gradeLabelForSector, SECTOR_LABEL, SECTORS, type SectorKey } from "@/lib/ministry";
 import { EditStaff } from "@/components/app/EditStaff";
 
 type FilterGroup = "all" | "present" | "absent" | null;
@@ -39,6 +39,7 @@ function HomePage() {
   const navigate = useNavigate();
 
   const [selectedGroup, setSelectedGroup] = useState<FilterGroup>(null);
+  const [classKey, setClassKey] = useState<string>("all");
 
   const mine = youth.filter((y) => canViewYouth(me, y));
 
@@ -70,202 +71,14 @@ function HomePage() {
           ? absentYouth
           : [];
 
-  const activeTitle =
-    selectedGroup === "all"
-      ? `قائمة المجموعة (${mine.length})`
-      : selectedGroup === "present"
-        ? `الحاضرون اليوم (${presentCount})`
-        : selectedGroup === "absent"
-          ? `الغائبون اليوم (${absentCount})`
-          : "";
-
-  async function signOut() {
-    await qc.cancelQueries();
-    qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
-  }
-
-  return (
-    <div className="space-y-5">
-      <Brand compact />
-      <header className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-          <h1 className="break-words text-2xl font-black text-foreground">
-            أهلاً {me?.full_name || "بيك"} ✨
-          </h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {me && <EditStaff staff={me} account />}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={signOut}
-            aria-label="خروج"
-            className="text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-          >
-            <LogOut className="size-5" />
-          </Button>
-        </div>
-      </header>
-
-      <BirthdayCard />
-      <FollowUpCard />
-
-      <div className="grid grid-cols-3 gap-3">
-        <Stat
-          icon={Users}
-          label={me?.hasFullAccess ? "كل المخدومين" : me?.isAdmin ? "مخدومي خدمتي" : "مجموعتي"}
-          value={mine.length}
-          tone="text-accent"
-          active={selectedGroup === "all"}
-          onClick={() => toggleGroup("all")}
-        />
-        <Stat
-          icon={UserCheck}
-          label="حاضر"
-          value={session ? presentCount : "—"}
-          tone="text-success"
-          active={selectedGroup === "present"}
-          disabled={!session}
-          onClick={() => toggleGroup("present")}
-        />
-        <Stat
-          icon={UserX}
-          label="غائب"
-          value={session ? absentCount : "—"}
-          tone="text-destructive"
-          active={selectedGroup === "absent"}
-          disabled={!session}
-          onClick={() => toggleGroup("absent")}
-        />
-      </div>
-
-      {selectedGroup && session && (
-        <section className="card-surface border-cyan-glow animate-pop space-y-3 rounded-2xl p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-foreground">{activeTitle}</h2>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-              onClick={() => setSelectedGroup(null)}
-              aria-label="إغلاق القائمة"
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-
-          {activeList.length === 0 ? (
-            <p className="py-3 text-center text-sm text-muted-foreground">
-              مفيش أسماء في القائمة دي دلوقتي.
-            </p>
-          ) : (
-            <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {activeList.map((person: any) => {
-                const gradeLabel = person.grade
-                  ? gradeLabelForSector(person.grade as Grade, person.sector ?? me?.sector)
-                  : "";
-                const phone = person.phone || person.mobile || person.parent_phone || "";
-
-                return (
-                  <li
-                    key={person.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
-                  >
-                    <Link
-                      to="/youth/$id"
-                      params={{ id: person.id }}
-                      className="min-w-0 flex-1"
-                    >
-                      <p className="truncate font-bold text-foreground hover:text-accent hover:underline">
-                        {person.full_name}
-                      </p>
-                      {gradeLabel && (
-                        <p className="text-xs text-muted-foreground">{gradeLabel}</p>
-                      )}
-                    </Link>
-
-                    {phone && (
-                      <a
-                        href={`tel:${phone}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary/15 px-2.5 py-1.5 text-xs font-medium text-accent ring-1 ring-primary/25 transition hover:bg-primary/25"
-                        dir="ltr"
-                      >
-                        <Phone className="size-3.5" />
-                        <span>{phone}</span>
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <Button asChild variant="hero" size="lg" className="shadow-glow h-16 w-full text-lg">
-        <Link to="/scan">
-          <QrCode className="size-6" /> ابدأ مسح الحضور
-        </Link>
-      </Button>
-
-      {me?.isAdmin && (
-        <Link
-          to="/manage"
-          className="card-surface flex items-center gap-3 rounded-2xl p-4 transition hover:border-cyan-glow"
-        >
-          <span className="grid size-11 place-items-center rounded-xl bg-primary/15 text-accent ring-1 ring-primary/25">
-            <Settings2 className="size-5" />
-          </span>
-          <div className="flex-1">
-            <p className="font-bold text-foreground">إدارة الخدمة</p>
-            <p className="text-sm text-muted-foreground">المخدومين، الخدام، والاستيراد</p>
-          </div>
-        </Link>
-      )}
-      {!me?.isAdmin && mine.length === 0 && (
-        <p className="card-surface rounded-2xl p-4 text-sm text-muted-foreground">
-          لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  tone,
-  active,
-  disabled,
-  onClick,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: number | string;
-  tone: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`card-surface rounded-2xl p-3 text-right transition ${
-        active
-          ? "border-cyan-glow ring-2 ring-primary/70"
-          : "hover:border-primary/40 active:scale-[0.98]"
-      } ${disabled ? "cursor-default opacity-65" : "cursor-pointer"}`}
-    >
-      <Icon className={`size-5 ${tone}`} />
-      <p className={`mt-2 text-2xl font-black tabular-nums ${tone}`}>{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </button>
-  );
-}
+  // الفصول (قطاع + سنة) الموجودة عند المستخدم، عشان يشوف كل فصل لوحده
+  const classOf = (y: { sector?: string | null; grade: string }) => `${y.sector ?? ""}|${y.grade}`;
+  const gradeOrder = ["1st", "2nd", "3rd"];
+  const classKeys = Array.from(new Set(mine.map(classOf))).sort((a, b) => {
+    const [sa, ga] = a.split("|");
+    const [sb, gb] = b.split("|");
+    const bySector = SECTORS.indexOf((sa ?? "") as SectorKey) - SECTORS.indexOf((sb ?? "") as SectorKey);
+    return bySector !== 0 ? bySector : gradeOrder.indexOf(ga ?? "") - gradeOrder.indexOf(gb ?? "");
+  });
+  const multiSector = new Set(mine.map((y) => y.sector ?? "")).size > 1;
+  const classLabel
