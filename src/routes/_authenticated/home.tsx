@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedState } from "@/lib/usePersistedState";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Phone, QrCode, Settings2, UserCheck, Users, UserX, X } from "lucide-react";
@@ -38,8 +38,8 @@ function HomePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  const [selectedGroup, setSelectedGroup] = useState<FilterGroup>(null);
-  const [classKey, setClassKey] = useState<string>("all");
+  const [selectedGroup, setSelectedGroup] = usePersistedState<FilterGroup>("sanad.home.group", null);
+  const [classKey, setClassKey] = usePersistedState<string>("sanad.home.class", "all");
 
   const mine = youth.filter((y) => canViewYouth(me, y));
 

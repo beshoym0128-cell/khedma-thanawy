@@ -10,6 +10,7 @@ import {
   useFollowUpAttendance,
 } from "@/lib/followUp";
 import { Button } from "@/components/ui/button";
+import { usePersistedState } from "@/lib/usePersistedState";
 
 interface FollowUpItem {
   id: string;
@@ -163,8 +164,8 @@ export function FollowUpCard() {
     isError,
   } = useFollowUpAttendance();
 
-  const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState<string>("all");
+  const [expanded, setExpanded] = usePersistedState<boolean>("sanad.followup.expanded", false);
+  const [filter, setFilter] = usePersistedState<string>("sanad.followup.filter", "all");
   const [followedUpMap, setFollowedUpMap] = useState<Record<string, string>>(() =>
     loadFollowedUpMap(),
   );
