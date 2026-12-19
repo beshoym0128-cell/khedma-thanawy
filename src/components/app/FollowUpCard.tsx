@@ -139,16 +139,13 @@ function withSector(gradeLabel: string, sectorLabel?: string): string {
 
 // "غاب مرتين" / "غاب 3 مرات" / "غاب 12 مرة" (العدد جلسات مش أيام)
 function absencesLabel(n: number): string {
+  return `غ${n}`;
+}
+
+function absencesFullLabel(n: number): string {
   if (n === 2) return "غاب مرتين";
   if (n >= 3 && n <= 10) return `غاب ${n} مرات`;
   return `غاب ${n} مرة`;
-}
-
-function formatDate(value?: string): string {
-  if (!value) return "";
-  const d = new Date(`${value.slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" });
 }
 
 export function FollowUpCard() {
@@ -450,9 +447,9 @@ export function FollowUpCard() {
         {visibleItems.map((person) => (
           <li
             key={`${person.kind}-${person.id}`}
-            className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
+            className="space-y-2 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0">
               {person.kind === "youth" ? (
                 <Link
                   to="/youth/$id"
@@ -468,7 +465,6 @@ export function FollowUpCard() {
                 {person.kind === "servant" ? "خادم" : "مخدوم"}
                 {person.gradeLabel ? ` • ${person.gradeLabel}` : ""}
                 {person.sectorLabel ? ` ${person.sectorLabel}` : ""}
-                {person.lastAbsentDate ? ` • آخر غياب ${formatDate(person.lastAbsentDate)}` : ""}
               </p>
               {person.kind === "youth" && (
                 <p className="truncate text-xs text-muted-foreground">
@@ -477,7 +473,7 @@ export function FollowUpCard() {
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {person.phone && (
                 <a
                   href={`tel:${person.phone}`}
@@ -496,10 +492,10 @@ export function FollowUpCard() {
                 className="h-8 gap-1 rounded-lg border-success/30 bg-success/10 px-2.5 text-xs font-semibold text-success hover:bg-success/20 hover:text-success"
               >
                 <Check className="size-3.5" />
-                تم الافتقاد
+                افتقاد
               </Button>
 
-              <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold text-destructive ring-1 ring-destructive/25">
+              <span title={absencesFullLabel(person.consecutiveAbsences)} aria-label={absencesFullLabel(person.consecutiveAbsences)} className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-bold text-destructive ring-1 ring-destructive/25">
                 {absencesLabel(person.consecutiveAbsences)}
               </span>
             </div>
