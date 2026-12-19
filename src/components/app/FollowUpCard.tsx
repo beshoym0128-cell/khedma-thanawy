@@ -19,6 +19,7 @@ interface FollowUpItem {
   gradeLabel?: string;
   sectorLabel?: string;
   gradeKey?: string;
+  servantName?: string;
   consecutiveAbsences: number;
   lastAbsentDate?: string;
 }
@@ -238,6 +239,7 @@ export function FollowUpCard() {
           kind: "youth",
           gradeLabel: fullGradeLabel || undefined,
           gradeKey: gradeText || undefined,
+          servantName: y.servant?.full_name || undefined,
           consecutiveAbsences,
           lastAbsentDate,
         });
@@ -467,6 +469,11 @@ export function FollowUpCard() {
                 {person.sectorLabel ? ` ${person.sectorLabel}` : ""}
                 {person.lastAbsentDate ? ` • آخر غياب ${formatDate(person.lastAbsentDate)}` : ""}
               </p>
+              {person.kind === "youth" && (
+                <p className="truncate text-xs text-muted-foreground">
+                  الخادم: <span className="font-semibold text-foreground/80">{person.servantName ?? "بدون خادم"}</span>
+                </p>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
