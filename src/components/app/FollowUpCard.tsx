@@ -447,9 +447,9 @@ export function FollowUpCard() {
         {visibleItems.map((person) => (
           <li
             key={`${person.kind}-${person.id}`}
-            className="space-y-2 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
+            className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-background/65 px-3 py-2.5 transition hover:border-primary/40"
           >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               {person.kind === "youth" ? (
                 <Link
                   to="/youth/$id"
@@ -473,7 +473,7 @@ export function FollowUpCard() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               {person.phone && (
                 <a
                   href={`tel:${person.phone}`}
