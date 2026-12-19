@@ -32,8 +32,11 @@ export const ROLE_RANK: Record<Role, number> = {
   developer: 3,
 };
 
+/** المبرمج وأمين عام القطاع بس بيعيّنوا أي رتبة (منهم أمناء الخدمة). أمين الخدمة بيتعامل مع الخدام العاديين بس. */
 export function canAssignRole(actorRole: Role, targetRole: Role): boolean {
-  return ROLE_RANK[targetRole] <= ROLE_RANK[actorRole];
+  if (actorRole === "developer" || actorRole === "sector_lead") return true;
+  if (actorRole === "admin") return targetRole === "servant";
+  return false;
 }
 
 export interface Me {

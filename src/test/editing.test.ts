@@ -109,12 +109,15 @@ describe("Staff editing payloads", () => {
     });
   });
   it("admins and sector_leads can submit staff grade and role within their rank", () => {
-    expect(staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, form, false)).toEqual({
+    // أمين الخدمة يعدّل الخادم العادي بس، ومايقدرش يرقّيه لأمين خدمة
+    expect(
+      staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, { ...form, role: "servant" }, false),
+    ).toEqual({
       _id: "servant-1",
       _full_name: "اسم مستقل",
       _assigned_grade: "3rd",
-      _role: "admin",
     });
+    expect(() => staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, form, false)).toThrow();
     expect(() => staffUpdate(me("admin", "admin-1"), { id: "lead-1", role: "sector_lead" }, form, false)).toThrow();
     expect(() =>
       staffUpdate(me("admin", "admin-1"), { id: "servant-1", role: "servant" }, { ...form, role: "sector_lead" }, false),
