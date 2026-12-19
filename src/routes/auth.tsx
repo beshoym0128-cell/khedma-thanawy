@@ -9,6 +9,23 @@ import { Label } from "@/components/ui/label";
 import { GRADES, type Grade } from "@/lib/attendance";
 import { SECTORS, SECTOR_LABEL, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 
+/** يحوّل dd/mm/yyyy (بأرقام عربية أو إنجليزية) إلى YYYY-MM-DD، أو null لو مش صحيح */
+function parseBirthDate(raw: string): string | null {
+  const cleaned = raw
+    .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
+    .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
+    .trim();
+  const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(cleaned);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  const dt = new Date(year, month - 1, day);
+  if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return null;
+  if (year < 1900 || dt > new Date()) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -66,6 +83,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [sector, setSector] = useState<SectorKey>("sec_boys");
   const [grade, setGrade] = useState<Grade>("1st");
   const [busy, setBusy] = useState(false);
@@ -87,6 +105,10 @@ function AuthPage() {
       } else {
         const cleanEmail = email.trim();
         if (password.length < 8) throw new Error("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
+        if (!phone.trim()) throw new Error("رقم التليفون مطلوب");
+        if (!birthDate.trim()) throw new Error("تاريخ الميلاد مطلوب");
+        const birthIso = parseBirthDate(birthDate);
+        if (!birthIso) throw new Error("تاريخ الميلاد لازم يكون بالشكل dd/mm/yyyy");
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
@@ -95,6 +117,7 @@ function AuthPage() {
             data: {
               full_name: name.trim(),
               phone: phone.trim() || null,
+              birth_date: birthIso,
               sector,
               stage: grade,
               assigned_grade: grade,
@@ -142,9 +165,23 @@ function AuthPage() {
               <Input
                 id="p"
                 dir="ltr"
+                required
                 disabled={busy}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bd">تاريخ الميلاد (dd/mm/yyyy)</Label>
+              <Input
+                id="bd"
+                dir="ltr"
+                required
+                inputMode="numeric"
+                placeholder="dd/mm/yyyy"
+                disabled={busy}
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
