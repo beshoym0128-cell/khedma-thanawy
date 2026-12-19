@@ -44,8 +44,10 @@ function HomePage() {
   const mine = youth.filter((y) => canViewYouth(me, y));
 
   const presentIds = new Set(records.filter((r) => r.status === "present").map((r) => r.youth_id));
+  // اللي سجّل "معتذر" مش بيتحسب غايب
+  const excusedIds = new Set(records.filter((r) => r.status === "excused").map((r) => r.youth_id));
   const presentYouth = mine.filter((y) => presentIds.has(y.id));
-  const absentYouth = mine.filter((y) => !presentIds.has(y.id));
+  const absentYouth = mine.filter((y) => !presentIds.has(y.id) && !excusedIds.has(y.id));
 
   const presentCount = presentYouth.length;
   const absentCount = absentYouth.length;
@@ -271,7 +273,9 @@ function HomePage() {
       )}
       {!me?.isAdmin && mine.length === 0 && (
         <p className="card-surface rounded-2xl p-4 text-sm text-muted-foreground">
-          لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم.
+          {me?.is_approved === false
+            ? "حسابك لسه مستني موافقة أمين الخدمة. أول ما يوافق هتشوف مخدومين مجموعتك."
+            : "لسه مفيش مخدومين متسجلين في مجموعتك. أمين الخدمة هيضيفهم ويوزعهم."}
         </p>
       )}
     </div>

@@ -42,6 +42,8 @@ export interface Me {
   full_name: string;
   phone: string | null;
   birth_date?: string | null;
+  /** false = الحساب لسه مستني موافقة أمين الخدمة */
+  is_approved?: boolean;
   assigned_grade: string;
   stage: string | null;
   sector: SectorKey | null;
@@ -75,6 +77,7 @@ export const meQuery = queryOptions({
       full_name: p?.full_name ?? "",
       phone: p?.phone ?? null,
       birth_date: (profileRecord?.["birth_date"] as string | null | undefined) ?? null,
+      is_approved: (profileRecord?.["is_approved"] as boolean | undefined) ?? true,
       assigned_grade: p?.assigned_grade ?? "all",
       stage: p?.stage ?? null,
       sector: profileSector,

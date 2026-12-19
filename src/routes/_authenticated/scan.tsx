@@ -27,6 +27,7 @@ import {
 import { type Grade } from "@/lib/attendance";
 import {
   canRecordAttendance,
+  canViewStaff,
   canViewYouth,
   gradeLabelForSector,
   SECTOR_LABEL,
@@ -426,9 +427,7 @@ function StaffCheckIn({ sessionId, open }: { sessionId: string; open: boolean })
 
   const allowedStaff = servants.filter((s) => {
     if (s.is_active === false) return false;
-    if (me?.hasFullAccess) return true;
-    if (me?.sector && s.sector) return s.sector === me.sector;
-    return true;
+    return canViewStaff(me, s as never);
   });
 
   const filtered = q.trim()

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { usePersistedState } from "@/lib/usePersistedState";
 import { useQuery } from "@tanstack/react-query";
 import { AttendanceHistory, AttendanceSummary } from "@/components/app/AttendanceSummary";
 import { SearchBox, matchesSearch } from "@/components/app/SearchBox";
@@ -35,13 +36,13 @@ function ReportsPage() {
   const { data: sessions = [] } = useQuery(yearSessionsQuery);
   const { data: records = [] } = useQuery(yearRecordsQuery);
   const today = todayISO();
-  const [kind, setKind] = useState<AttendanceKind>("meeting");
-  const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
-  const [stage, setStage] = useState<Grade | "all" | "staff">("all");
+  const [kind, setKind] = usePersistedState<AttendanceKind>("sanad.reports.kind", "meeting");
+  const [sectorFilter, setSectorFilter] = usePersistedState<SectorKey | "all">("sanad.reports.sector", "all");
+  const [stage, setStage] = usePersistedState<Grade | "all" | "staff">("sanad.reports.stage", "all");
   const hasFullAccess = !!me?.hasFullAccess;
   const isAdmin = !!me?.isAdmin;
   const canFilterStages = hasFullAccess || (isAdmin && (!me?.stage || me.stage === "all"));
-  const [q, setQ] = useState("");
+  const [q, setQ] = usePersistedState("sanad.reports.q", "");
 
   const effectiveSector: SectorKey | "all" = hasFullAccess
     ? sectorFilter

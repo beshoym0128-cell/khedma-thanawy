@@ -35,7 +35,7 @@ function isSectorGeneralRole(r: Role | string | null | undefined) {
 
 function normalizeDigits(value: string): string {
   return value.replace(/[٠-٩۰-۹]/g, (c) =>
-    String("٠١٢٣٤٥٦٧٨٩".includes(c) ? "٠١٢٣٤٥٦٧٨٩".indexOf(c) : "۰۱۲۳۴۵٦٧٨٩".indexOf(c)),
+    String("٠١٢٣٤٥٦٧٨٩".includes(c) ? "٠١٢٣٤٥٦٧٨٩".indexOf(c) : "۰۱۲۳۴۵۶۷۸۹".indexOf(c)),
   );
 }
 

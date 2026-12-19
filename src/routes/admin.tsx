@@ -1,13 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useMe } from '@/lib/queries';
+import { servantsQuery, useMe } from '@/lib/queries';
+import { canViewStaff } from '@/lib/ministry';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export const Route = createFileRoute('/admin')({
-  head: () => ({ meta: [{ title: 'لوحة الأدمن — خدمة ثانوي' }] }),
+  head: () => ({ meta: [{ title: 'لوحة الأدمن — خدمة إعدادي وثانوي' }] }),
   component: AdminPage,
 });
 
@@ -15,18 +17,16 @@ type Row = { id: string; full_name: string | null; email: string | null };
 
 function AdminPage() {
   const { data: me, isLoading } = useMe();
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setError('');
-    const { data, error } = await supabase.from('profiles').select('id, full_name, email').order('full_name');
-    if (error) { setError(error.message); setRows([]); return; }
-    setRows((data ?? []) as Row[]);
-  }, []);
-  useEffect(() => { if (me?.isAdmin) void load(); }, [me?.isAdmin, load]);
+  // أمين الخدمة يشوف خدام خدمته بس (نفس صلاحيات باقي التطبيق)، والمبرمج وأمين القطاع يشوفوا الكل
+  const staffQ = useQuery({ ...servantsQuery, enabled: !!me?.isAdmin });
+  const rows: Row[] | null = staffQ.data
+    ? staffQ.data.filter((s) => canViewStaff(me, s as never)).map((s) => ({ id: s.id, full_name: s.full_name, email: s.email }))
+    : staffQ.isError ? [] : null;
+  const error = staffQ.isError ? 'تعذّر تحميل الحسابات' : '';
+  const load = () => staffQ.refetch();
 
   async function sendLink(r: Row) {
     if (!r.email) { toast.error('الحساب ده من غير إيميل'); return; }

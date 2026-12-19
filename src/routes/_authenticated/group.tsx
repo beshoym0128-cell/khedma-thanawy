@@ -8,9 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { StatusChip } from "@/components/app/StatusChip";
-import { sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth, type YouthRow } from "@/lib/queries";
+import { servantsQuery, sessionRecordsQuery, useMe, useSetAttendance, useTodaySession, useYouth, type YouthRow } from "@/lib/queries";
+import { usePersistedState } from "@/lib/usePersistedState";
 import { GRADES, waNumber, type Grade } from "@/lib/attendance";
-import { SECTORS, SECTOR_LABEL, canViewYouth, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
+import { SECTORS, SECTOR_LABEL, canViewStaff, canViewYouth, gradeLabelForSector, type SectorKey } from "@/lib/ministry";
 import { cn } from "@/lib/utils";
 import { DeleteYouth } from "@/components/app/DeleteYouth";
 import { YouthAvatar } from "@/components/app/YouthAvatar";
@@ -41,10 +42,10 @@ function GroupPage() {
   const { data: session } = useTodaySession();
   const { data: records = [] } = useQuery(sessionRecordsQuery(session?.id));
   const set = useSetAttendance(session?.id);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
-  const [grade, setGrade] = useState<Grade | "all">("all");
-  const [q, setQ] = useState("");
+  const [filter, setFilter] = usePersistedState<Filter>("sanad.group.filter", "all");
+  const [sectorFilter, setSectorFilter] = usePersistedState<SectorKey | "all">("sanad.group.sector", "all");
+  const [grade, setGrade] = usePersistedState<Grade | "all">("sanad.group.grade", "all");
+  const [q, setQ] = usePersistedState("sanad.group.q", "");
 
   const effectiveSector: SectorKey | "all" = me?.hasFullAccess
     ? sectorFilter
@@ -245,6 +246,9 @@ function AddGroupYouth({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
+  // قائمة الخادم المسؤول: لأمين الخدمة والمبرمج بس (وبصلاحيات العرض بتاعتهم)
+  const { data: allServants = [] } = useQuery({ ...servantsQuery, enabled: !!me.isAdmin });
+  const assignableServants = allServants.filter((s) => canViewStaff(me, s as never));
 
   const canChangeSector = !!me.hasFullAccess;
   const canChangeGrade = !!me.hasFullAccess || !!me.isAdmin || !me.stage || me.stage === "all";
@@ -286,7 +290,9 @@ function AddGroupYouth({
         ...payload,
         sector: sectorVal,
         servant_id: servantId,
-        servant: servantId ? { full_name: me.full_name || "" } : null,
+        servant: servantId
+          ? { full_name: (servantId === me.id ? me.full_name : assignableServants.find((s) => s.id === servantId)?.full_name) || "" }
+          : null,
       };
 
       const { error } = await supabase.from("youth").insert({
@@ -343,8 +349,8 @@ function AddGroupYouth({
             <YouthFields
               form={f}
               onChange={setF}
-              servants={[]}
-              fullAccess={!!me.hasFullAccess}
+              servants={assignableServants}
+              fullAccess={!!me.hasFullAccess || !!me.isAdmin}
               canChangeSector={canChangeSector}
               canChangeGrade={canChangeGrade}
             />

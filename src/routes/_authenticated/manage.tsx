@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePersistedState } from "@/lib/usePersistedState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Upload, ShieldCheck, ArrowRight, Users, UserCog, FolderKanban } from "lucide-react";
 import { toast } from "sonner";
@@ -248,9 +249,9 @@ function YouthAdmin({ sectorScope }: { sectorScope: ManageSectorScope }) {
       qc.invalidateQueries({ queryKey: ["follow-up"] }),
     ]);
   };
-  const [q, setQ] = useState("");
-  const [sectorFilter, setSectorFilter] = useState<SectorKey | "all">("all");
-  const [stage, setStage] = useState<Grade | "all">("all");
+  const [q, setQ] = usePersistedState("sanad.manage.youth.q", "");
+  const [sectorFilter, setSectorFilter] = usePersistedState<SectorKey | "all">("sanad.manage.youth.sector", "all");
+  const [stage, setStage] = usePersistedState<Grade | "all">("sanad.manage.youth.stage", "all");
   const [bulkSector, setBulkSector] = useState<SectorKey>("sec_boys");
   const [movingBulk, setMovingBulk] = useState(false);
 
@@ -657,13 +658,16 @@ function ServantsAdmin({ sectorScope }: { sectorScope: ManageSectorScope }) {
   const { data: all = [] } = useQuery(servantsQuery);
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["servants"] });
-  const [q, setQ] = useState("");
+  const [q, setQ] = usePersistedState("sanad.manage.staff.q", "");
 
   const scopedStaff = all
     .filter((s) => canViewStaff(me, s))
     .filter((s) => matchesSectorScope(s.sector, sectorScope, s.role));
 
-  const servants = scopedStaff.filter((s) => matchesSearch(q, s.full_name, s.email, s.phone));
+  // الحسابات اللي مستنية موافقة بتظهر في الأول
+  const servants = scopedStaff
+    .filter((s) => matchesSearch(q, s.full_name, s.email, s.phone))
+    .sort((a, b) => Number(a.is_approved !== false) - Number(b.is_approved !== false));
   const defaultAddSector: SectorKey | null =
     sectorScope !== "all" && sectorScope !== "unassigned" ? sectorScope : (me?.sector ?? null);
   return (
@@ -696,6 +700,11 @@ function ServantsAdmin({ sectorScope }: { sectorScope: ManageSectorScope }) {
                 <ShieldCheck className="size-3.5" />
                 {ROLE_LABEL[s.role]}
               </span>
+              {s.is_approved === false && (
+                <span className="rounded-full bg-destructive/15 px-2 py-0.5 font-bold text-destructive">
+                  مستني موافقة
+                </span>
+              )}
               {isGeneral ? (
                 <>
                   <span>كل القطاعات</span>

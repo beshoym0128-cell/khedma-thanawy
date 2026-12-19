@@ -79,7 +79,7 @@ export function AddStaff({
       if (!me) throw new Error("يجب تسجيل الدخول");
       if (!fullName.trim()) throw new Error("اكتب اسم الخادم");
       if (!email.trim()) throw new Error("اكتب البريد الإلكتروني");
-      if (password.length < 6) throw new Error("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
+      if (password.length < 8) throw new Error("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
       if (!canAssignRole(me.role, role)) {
         throw new Error("لا يمكنك تعيين رتبة أعلى من رتبتك الحالية");
       }
@@ -227,12 +227,12 @@ export function AddStaff({
               id={`${prefix}-password`}
               type="password"
               required
-              minLength={6}
+              minLength={8}
               dir="ltr"
               disabled={createStaff.isPending}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="6 أحرف أو أكثر"
+              placeholder="8 أحرف أو أكثر"
             />
           </div>
 
